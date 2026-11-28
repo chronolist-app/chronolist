@@ -297,3 +297,41 @@ const [error, setError] = useState(false);
 状態テストは `/@vite/client` のJavaScript応答で開発用Viteを確認します。404やビルド済みSPAのHTML応答なら、理由を表示して状態テストだけをskipします。
 Scheduler等の実画面テストは継続します。通信障害・5xx・開発用Viteでのharness不具合は失敗として扱います。
 自動入力検知の検証は `mui-auto-fill` のAnimationEventによるMUI内部処理の確認で、実際のパスワードマネージャーの動作確認ではありません。
+
+## 共通文字表示 CHTypography
+
+`src/components/CHTypography.tsx` をdefault importして使います。公開型はReact標準のHTML属性を基にした `CHTypographyProps` です。MUIの型・`sx`・`slotProps`・`component` は公開しません。
+
+| variant | テーマの文字スタイル | 既定HTML要素 |
+| --- | --- | --- |
+| `pageTitle` | h4 | h1 |
+| `sectionTitle` | h5 | h2 |
+| `title` | h6 | h3 |
+| `body`（既定） | body1 | p |
+| `bodySmall` | body2 | p |
+| `caption` | caption | span |
+
+| Props | 用途・既定値 |
+| --- | --- |
+| `as` | h1〜h6 / p / span / div / dt / dd。variantの文字スタイルを変えずにHTML要素を指定します。 |
+| `color` | `inherit`（既定、親の色）/ `text`（text.primary）/ `muted`（text.secondary）/ `danger`（error.main）。 |
+| `weight` | `regular` / `medium` / `bold`。テーマのfontWeightRegular / fontWeightMedium / fontWeightBoldを使用し、省略時はvariantの太さを保持します。 |
+| `children`, `id`, `className`, `aria-*`, イベントなど | React標準のHTML属性を実要素へ渡します。イベントのcurrentTargetはHTMLElementです。 |
+| `style` | 標準CSSです。テーマのキーやレスポンシブオブジェクトを渡すAPIではありません。 |
+
+文字サイズ・行高・フォント・メディアクエリは既存ThemeProviderの対応スタイルから反映します。
+`as` は見出しの階層など文書構造に合わせ、サイズを変える目的には使いません。`dt` / `dd` は `dl` 内に置いてください。
+長文の折返し条件やコンテナ寸法は呼出側で指定します（例：親に `overflowWrap: "anywhere"`）。refや任意コンポーネントへの置換は公開しません。
+
+```tsx
+import CHTypography from "@/components/CHTypography";
+
+<CHTypography variant="pageTitle">今日の予定</CHTypography>;
+<CHTypography variant="title" as="h6">ブロックタイトル</CHTypography>;
+<CHTypography variant="bodySmall" color="muted">補足説明</CHTypography>;
+<CHTypography color="danger" weight="bold" role="alert">保存できませんでした</CHTypography>;
+```
+
+`node --test tests/chtypography.test.ts` で既定要素と標準属性を、`npx tsc -p tsconfig.app.json --noEmit` で公開型の正例・負例を検証します。
+開発用Viteの `/e2e/chtypography.html` に状態一覧を用意しています。Bootstrap読込と描画entryを分け、一覧コンポーネントはimportだけでは描画しません。製品ルート・本番ビルド入力には含めません。
+明示した `E2E_BASE_URL` / `E2E_API_BASE_URL`（同一の *.localhost ホスト、別ポート）を指定し、`npm run test:e2e -- e2e/chtypography.spec.ts --grep 状態一覧` で375px / 1280px、全variant、要素変更、明暗テーマ、色・太さ、テーマ変更・メディアクエリ、長文の折返しを確認します。開発用Vite以外は対象外です。
