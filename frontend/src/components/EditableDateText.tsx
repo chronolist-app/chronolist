@@ -1,4 +1,5 @@
-import { Input, Typography, type SxProps, type TypographyVariant } from "@mui/material";
+import CHTypography, { type CHTypographyVariant, type CHTypographyElement } from "./CHTypography";
+import { Input } from "@mui/material";
 import { useCallback, useEffect, useState, type FC } from "react";
 import { fromDateString, toDateString } from "@/utils/date";
 
@@ -6,16 +7,17 @@ import { fromDateString, toDateString } from "@/utils/date";
 type EditableDateTextProps = {
     value?: Date,
     minDate?: Date,
-    variant?: TypographyVariant | "inherit"
+    variant?: CHTypographyVariant
     style?: React.CSSProperties
-    sx?: SxProps
+    as?: CHTypographyElement,
+    className?: string,
     onChange?: (value: Date) => void
 };
 
 /**
  * ダブルクリックで編集可能な日付を表示するコンポーネント
  */
-const EditableDateText: FC<EditableDateTextProps> = ({ value, minDate, variant, style, sx, onChange }) => {
+const EditableDateText: FC<EditableDateTextProps> = ({ value, minDate, variant, style, as, className, onChange }) => {
     const [ isEditing, setIsEditing ] = useState(false);
     const [ date, setDate ] = useState<Date>(value || new Date());
 
@@ -47,23 +49,24 @@ const EditableDateText: FC<EditableDateTextProps> = ({ value, minDate, variant, 
     }, [handleFinishEdit]);
 
     const textNode = (
-        <Typography
+        <CHTypography
             style={style}
             variant={variant}
+            as={as}
             onDoubleClick={() => setIsEditing(true)}
-            sx={sx}
-        >{date.toLocaleDateString()}</Typography>
+            className={className}
+        >{date.toLocaleDateString()}</CHTypography>
     );
     const editNode = (
         <Input
             value={toDateString(date)}
+            slotProps={{ input: { min: minDate ? toDateString(minDate) : undefined } }}
             autoFocus
             type={"date"}
-            inputProps={{ min: minDate ? toDateString(minDate) : undefined }}
             onChange={handleOnChange}
             onKeyDown={(e) => {handleKeyDown(e);}}
             onBlur={handleFinishEdit}
-            sx={sx}
+            className={className}
             style={style}
         />
     );

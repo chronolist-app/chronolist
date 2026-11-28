@@ -318,6 +318,9 @@ Scheduler等の実画面テストは継続します。通信障害・5xx・開�
 | `body`（既定） | body1 | p |
 | `bodySmall` | body2 | p |
 | `caption` | caption | span |
+| `displayTitle` | h2 | h2 |
+| `label` | subtitle2 | p |
+| `inherit` | 親の文字書式 | span |
 
 | Props | 用途・既定値 |
 | --- | --- |
@@ -328,6 +331,8 @@ Scheduler等の実画面テストは継続します。通信障害・5xx・開�
 | `style` | 標準CSSです。テーマのキーやレスポンシブオブジェクトを渡すAPIではありません。 |
 
 文字サイズ・行高・フォント・メディアクエリは既存ThemeProviderの対応スタイルから反映します。
+`inherit` はfontFamily / fontSize / fontWeight / lineHeight / letterSpacingを親から継承します。
+Bootstrapの見出しやラベルなど、親の文字書式を保つ場合に使います。標準`style`の指定は用途の書式より優先します。
 `as` は見出しの階層など文書構造に合わせ、サイズを変える目的には使いません。`dt` / `dd` は `dl` 内に置いてください。
 長文の折返し条件やコンテナ寸法は呼出側で指定します（例：親に `overflowWrap: "anywhere"`）。refや任意コンポーネントへの置換は公開しません。
 
@@ -343,3 +348,15 @@ import CHTypography from "@/components/CHTypography";
 `node --test tests/chtypography.test.ts` で既定要素と標準属性を、`npx tsc -p tsconfig.app.json --noEmit` で公開型の正例・負例を検証します。
 開発用Viteの `/e2e/chtypography.html` に状態一覧を用意しています。Bootstrap読込と描画entryを分け、一覧コンポーネントはimportだけでは描画しません。製品ルート・本番ビルド入力には含めません。
 明示した `E2E_BASE_URL` / `E2E_API_BASE_URL`（同一の *.localhost ホスト、別ポート）を指定し、`npm run test:e2e -- e2e/chtypography.spec.ts --grep 状態一覧` で375px / 1280px、全variant、要素変更、明暗テーマ、色・太さ、テーマ変更・メディアクエリ、長文の折返しを確認します。開発用Vite以外は対象外です。
+
+### Editableの文字表示
+
+EditableText / EditableDateText / EditableTimeText / EditableNumberTextは表示にCHTypographyを使います。
+公開propsは既存のvalue / onChange（日付はminDateも）に加え、`variant?: CHTypographyVariant`、
+`as?: CHTypographyElement`、`style?: React.CSSProperties`、`className?: string`です。
+variant省略時の表示はbody / pです。asは表示側のHTML要素を指定します。
+styleとclassNameは表示側と内部Inputのルートに適用します。
+入力要素のfontとletterSpacingはInputルートから継承します。配置や余白はルートに適用し、実入力要素の既存の左揃えとpaddingを保ちます。
+入力コントロールはMUI Inputを内部で使用し、ダブルクリック開始、Enter・Escape・blur確定の既存動作を維持します。
+Schedulerの大見出しにはdisplayTitle / h2、TimeBlocking詳細タイトルの固有サイズには標準styleの3rem / boldを使います。
+`npm run test:e2e -- e2e/chtypography.spec.ts`で外部値同期・入力書式・確定操作・日付下限も確認します。

@@ -1,16 +1,19 @@
-import { Typography, type TypographyVariant, Input, type SxProps } from "@mui/material";
+import CHTypography, { type CHTypographyVariant, type CHTypographyElement } from "./CHTypography";
+import { Input } from "@mui/material";
 import { useEffect, useState, type FC } from "react";
 
 
 type EditableTextProps = {
     value?: string,
-    variant?: TypographyVariant | "inherit",
+    variant?: CHTypographyVariant,
     style?: React.CSSProperties,
-    sx?: SxProps,
+    as?: CHTypographyElement,
+    className?: string,
     onChange?: (value: string) => void,
 };
 
-const EditableText: FC<EditableTextProps> = ({ value, variant, style, sx, onChange }) => {
+/** ダブルクリックで編集し、Enter・Escape・blurで値を確定する文字表示。 */
+const EditableText: FC<EditableTextProps> = ({ value, variant, style, as, className, onChange }) => {
     const [ isEditing, setIsEditing ] = useState(false);
     const [ text, setText ] = useState<string>(value || "");
 
@@ -28,12 +31,13 @@ const EditableText: FC<EditableTextProps> = ({ value, variant, style, sx, onChan
     };
 
     const textNode = (
-        <Typography
+        <CHTypography
             style={style}
             variant={variant}
+            as={as}
             onDoubleClick={() => setIsEditing(true)}
-            sx={sx}
-        >{text}</Typography>
+            className={className}
+        >{text}</CHTypography>
     );
     const editNode = (
         <Input
@@ -42,7 +46,7 @@ const EditableText: FC<EditableTextProps> = ({ value, variant, style, sx, onChan
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {handleKeyDown(e);}}
             onBlur={handleFinishEdit}
-            sx={sx}
+            className={className}
             style={style}
         />
     );
