@@ -39,4 +39,3 @@ const CHTypography = ({ variant = "body", as, color = "inherit", weight, ...attr
 };
 
 export default CHTypography;
-

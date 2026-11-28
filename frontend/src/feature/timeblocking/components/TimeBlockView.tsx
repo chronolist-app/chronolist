@@ -1,5 +1,6 @@
 import { getBlockDisplayWidth } from "../utils/blockValidation";
-import { Paper, Typography } from "@mui/material"
+import { Paper } from "@mui/material"
+import CHTypography from "@/components/CHTypography";
 import { useContext, type ComponentPropsWithoutRef, type FC } from "react";
 
 import type { DraggableBlock } from "../types/blockSourceTypes";
@@ -36,7 +37,7 @@ const TimeBlockView: FC<TimeBlockViewProps> = ({ source, ref, sx, ...rest }) => 
                 ...sx,
             }}
         >
-            <Typography variant="h6">{source.title}</Typography>
+            <CHTypography variant="title" as="h6">{source.title}</CHTypography>
         </Paper>
     );
 };
