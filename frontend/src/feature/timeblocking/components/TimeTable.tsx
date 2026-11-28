@@ -3,7 +3,9 @@ import { loadRegion } from "../utils/load-region";
 import type { RegionLoadStatus } from "../types/regionLoadTypes";
 import { useContext, type FC, useLayoutEffect, useMemo, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
+import "./timeblocking-typography.css";
 import { isAxiosError } from "axios";
 
 import { TIMETABLE_ID } from "../static/droppableId";
@@ -148,7 +150,7 @@ const TimeTable: FC = () => {
                 border: 1,
             }}
         >
-            <Typography sx={{fontSize: 30}}>{table && toDateString(table.date)}</Typography>
+            <CHTypography className="ch-timeblocking-date">{table && toDateString(table.date)}</CHTypography>
             <Box
                 sx={{
                     display: "grid",
@@ -157,12 +159,12 @@ const TimeTable: FC = () => {
                     gridTemplateRows: `auto ${tableHeight}px`,
                 }}
             >
-                <Typography component="h2" variant="subtitle2" sx={{ gridArea: "scheduleHeading", px: { xs: 0, sm: 0.5 }, overflowWrap: "anywhere" }}>
+                <CHTypography as="h2" variant="label" className="ch-timeblocking-schedule-heading">
                     予定
-                </Typography>
-                <Typography component="h2" variant="subtitle2" sx={{ gridArea: "tableHeading", px: 0.5, overflowWrap: "anywhere" }}>
+                </CHTypography>
+                <CHTypography as="h2" variant="label" className="ch-timeblocking-table-heading">
                     タイムブロック
-                </Typography>
+                </CHTypography>
                 <Legend />
                 <Box
                     sx={{

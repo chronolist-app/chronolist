@@ -1,5 +1,6 @@
 import CHButton from "@/components/CHButton";
-import { Alert, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, CircularProgress, Stack } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
 import type { RegionLoadStatus } from "../types/regionLoadTypes";
 
 /** 領域ごとの取得状況と再試行操作を表示する。 */
@@ -19,7 +20,7 @@ const RegionLoadFeedback = ({ status, label, onRetry }: {
     return (
         <Stack role="status" direction="row" spacing={1} alignItems="center" sx={{ p: 1 }}>
             <CircularProgress size={20} aria-hidden="true" />
-            <Typography>{label}を読み込み中…</Typography>
+            <CHTypography>{label}を読み込み中…</CHTypography>
         </Stack>
     );
 };

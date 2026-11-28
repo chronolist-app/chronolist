@@ -360,3 +360,18 @@ styleとclassNameは表示側と内部Inputのルートに適用します。
 入力コントロールはMUI Inputを内部で使用し、ダブルクリック開始、Enter・Escape・blur確定の既存動作を維持します。
 Schedulerの大見出しにはdisplayTitle / h2、TimeBlocking詳細タイトルの固有サイズには標準styleの3rem / boldを使います。
 `npm run test:e2e -- e2e/chtypography.spec.ts`で外部値同期・入力書式・確定操作・日付下限も確認します。
+
+### TimeBlockingの文字表示と標準CSS
+
+TimeTableの日付・小見出し、領域の読み込み表示、凡例、予定タイトル・詳細の独立した文字はCHTypographyを使用します。
+小見出しは`variant="label" as="h2"`、予定タイトルは`variant="bodySmall" as="span"`、詳細は`as="dt" / "dd"`で既存の意味構造を保ちます。
+`src/feature/timeblocking/components/timeblocking-typography.css`に、文字に付随する配置・余白・折返しを集約しています。
+日付の30pxは既存画面固有のサイズとして残し、`p.ch-timeblocking-date`で共通bodyの文字サイズより優先します。
+見出しの600pxブレークポイントと左右4pxは、既存テーマのsmとspacing(0.5)に相当します。
+凡例は横書きを保ち、動的なtopと罫線幅だけを標準styleで渡します。詳細メモの改行と長い単語の折返しもCSSで維持します。
+
+予定詳細のDialogTitle、取得失敗のAlert、CHButtonなどが所有する文字列は、それぞれの見出し・通知・操作の責務に含まれるため、CHTypographyで二重に包みません。
+Box/Stackの領域配置や入力コントロール、先行移行済みTimeBlockViewのレイアウト用sxは対象に含めません。
+`npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep TimeBlocking`は専用環境の実APIで375px / 1280pxを確認し、
+読み込みstatus、文字書式・凡例位置、通常/終日予定、dt/dd・改行メモ、予定詳細と編集リンクを検証します。
+各テストの`timeblocking-typography.json`添付には実DOMの文字書式・余白・配置を記録します。
