@@ -406,3 +406,47 @@ Tester、未参照のVite雛形、FullCalendar生成DOMも対象外です。文�
 添付JSONは外側の要素に加え、実際に文字を描く内側の要素のフォント・色も記録します。
 全体確認は`npm run lint`、`npm test`、`npm run test:browser`、`npm run build`と、
 専用環境で`npm run test:e2e -- e2e/chtypography.spec.ts e2e/chtypography-migration.spec.ts`を実行します。
+
+## CHDropdown（単一選択）
+
+`src/components/CHDropdown.tsx`は親が値を管理するnative selectです。
+CHDropdownはdefault import、CHDropdownOption / CHDropdownPropsはnamed type importします。
+
+```tsx
+import CHDropdown, { type CHDropdownOption } from './src/components/CHDropdown';
+import { PriorityEnum, type Priority } from './src/types/todolist/statics';
+
+const options: readonly CHDropdownOption<Priority>[] = [
+    { value: PriorityEnum.HIGH, label: "高" },
+    { value: PriorityEnum.MIDDLE, label: "中" },
+    { value: PriorityEnum.LOW, label: "低" },
+];
+<CHDropdown<Priority> options={options} value={priority} onChange={setPriority}
+    label="優先度" helperText="選択してください" fullWidth />
+```
+
+親はPriorityまたは空文字のstateを持ちます。文字列enum・readonly optionsに対応し、onChangeは型付きの値を返します。
+リテラルの選択肢は`as const`で値の推論を保ちます。valueと通知型はoptionsから推論し、選択肢外の値を型検査で拒否します。
+
+| Props | 契約・適用先 |
+| --- | --- |
+| options | readonly { value: T; label: string }[]。valueは一意の非空文字列 |
+| value / onChange | Tまたは未選択の空文字 / (value: T) => void |
+| label / helperText | ReactNode。labelはselectと関連付け、補足は0も表示 |
+| error / required / disabled | boolean。エラーARIA・必須検証・操作不可を反映 |
+| size / fullWidth | small / medium（既定medium）、全幅指定 |
+| id / name / aria-label / aria-describedby | selectへ適用。ID省略時は生成。外部説明と補足IDを併合 |
+| className / style | 外側のFormControlへ適用 |
+| onBlur / onFocus / onKeyDown等 | 標準selectイベント。currentTargetはHTMLSelectElement |
+
+その他の標準select属性もselectへ渡します。aria-invalidはerrorから管理します。
+defaultValue・multiple・children・MUI専用属性（sx / slotProps）は公開しません。
+空options、空文字、実行時の不一致valueは空表示とし、props更新だけでは通知しません。
+親から値を変えると即座に追従します。実在する選択肢の選択時だけonChangeを通知し、親がvalueを更新します。
+空文字は未選択用として予約され、通知しません。必須時は未選択をnative validationで判定します。
+外側labelを使う場合はidとhtmlForを合わせ、label Propsを重ねません。
+
+`node --test tests/chdropdown.test.ts`で静的表示、`npx tsc -p tsconfig.app.json --noEmit`で公開型を検証します。
+[専用ブラウザ環境](../docs/browser-verification.md)で`npm run test:e2e -- e2e/chdropdown.spec.ts --grep 状態一覧`を実行し、
+375px / 1280pxの同期・通知・キーボード・必須・無効・折返しを確認します。
+状態一覧は開発用Viteの`/e2e/chdropdown.html`からのみ描画し、本番ルートには含めません。
