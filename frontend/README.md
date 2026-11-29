@@ -290,7 +290,7 @@ Scheduler の予定作成 Title の先行導入に加え、CHRON-204 の対象15
 対象は Scheduler のメモ2箇所、TimeBlocking 作成フォーム4箇所と詳細の幅・From・To、
 ToDo の新規タスク名と詳細メモ、Login・Signup の各ID・パスワードです。
 日付・時刻の専用入力（DatePicker・DateTimePicker・ネイティブの date/time）、
-NumberField・BlockWidthField、EditableText、選択・チェックボックス類は今回の移行対象外です。
+NumberField・BlockWidthField、EditableText、選択・チェックボックス類はCHRON-204の文字入力移行の対象外です。
 TimeBlocking 詳細の From・To は狭幅で縦並び、600px以上で横並びにしています。
 ToDo の既存の左右配置は変更しておらず、375pxでは詳細メモへの横スクロールが必要です。
 入力幅の検証では通常のスクロールで対象を表示してから確認します。
@@ -386,3 +386,23 @@ FullCalendarが生成する日付・月見出し・ボタン等のDOM、およ�
 `npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep Scheduler`で375px / 1280pxの独自ラベル、
 通常・終日切替、作成保存、SidePanelのタイトル・日付・時刻編集と保存後再読込を実APIで検証します。
 `scheduler-typography.json`添付に表示・入力の文字書式と配置を記録します。
+
+### ToDo・認証画面の継承と対象範囲
+
+ToDoのヘッダー・タイトル・優先度・期日・詳細の独立ラベル・モーダル文言はCHTypographyのspan / inheritで親の書式を継承します。
+PriorityDisplayTextとDueDisplayText自身が文字表示を担当し、呼出し側で二重に包みません。
+既存のdiv構造・セル幅・flex配置・完了行の取り消し線を保ち、期日なしの空の日時divも維持します。
+`#todolist-page`の`font-size: clamp(20px, 1.2vw, 40px)`は、表示だけでなくネイティブ日付・時刻入力の文字にも必要なため残します。
+selectは既存Bootstrapの16pxを保ちます。`.todolabel-*`の幅と`.selected-label`の背景色もレイアウト・選択表示に必要なため残します。
+375pxでの既存の左右配置と横スクロールは変更しません。
+
+Login/Signupのh1やSignupエラー・削除確認のpは外側を保ち、内側をspan / inheritにしてBootstrapの見出しサイズ・段落余白を維持します。
+ログインエラーのrole=alertとred、ログアウト通知のblueを保ち、既存になかった通知roleやlabel関連付けは追加しません。
+CHTextField/PullDown/CheckBox/Button、DialogTitle/DialogContentText/Modal.Title/Alert/Snackbar、Divider/ListItemTextなどの操作・構造コンポーネント所有文字は二重に包みません。
+Tester、未参照のVite雛形、FullCalendar生成DOMも対象外です。文字以外のBox/Stack/Modal配置用sx・SxPropsはこの移行の対象に含めません。
+本番画面の独立した文字とEditable表示はCHTypographyを経由し、MUI Typographyの直接利用はCHTypography内部に限定しています。
+
+`npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'ToDo|Auth'`で両幅の一覧/詳細/モーダル、期日3種、完了/削除、認証通知を検証します。
+添付JSONは外側の要素に加え、実際に文字を描く内側の要素のフォント・色も記録します。
+全体確認は`npm run lint`、`npm test`、`npm run test:browser`、`npm run build`と、
+専用環境で`npm run test:e2e -- e2e/chtypography.spec.ts e2e/chtypography-migration.spec.ts`を実行します。

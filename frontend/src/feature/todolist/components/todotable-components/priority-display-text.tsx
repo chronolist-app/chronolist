@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import CHTypography from "@/components/CHTypography";
 
 import type { Priority } from "@/feature/todolist/types/statics";
 import { convertPriorityToDisplayText } from "@/feature/todolist/utils/to-display-text";
@@ -8,9 +9,9 @@ import { convertPriorityToDisplayText } from "@/feature/todolist/utils/to-displa
  */
 const PriorityDisplayText: FC<{ priority: Priority }> = ({ priority }) => {
     return (
-        <>
+        <CHTypography as="span" variant="inherit">
             {convertPriorityToDisplayText(priority)}
-        </>
+        </CHTypography>
     );
 };
 

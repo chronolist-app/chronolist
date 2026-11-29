@@ -12,7 +12,9 @@ import { resiterTask } from "@/feature/todolist/api/register-api";
 import PullDown from "@/components/pulldown";
 import { convertDueKindToDisplayText, convertPriorityToDisplayText } from "../../utils/to-display-text";
 import CHTextField from "@/components/CHTextField";
+import CHTypography from "@/components/CHTypography";
 
+/** ToDo登録フォームと、期日・優先度の独立ラベルを表示する。 */
 const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({show, setShow}) => {
 
     const DEFAULT_DUE_KIND = DueKindEnum.NONE;
@@ -61,7 +63,7 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
             <div className={classNames("d-flex", "flex-column")}>
                 <CHTextField label="タスク名" type="text" id={`title-${formId}`} value={title} onChange={(e) => setTitle(e.target.value.trim())}/>
 
-                <label htmlFor={`kind-${formId}`}>期日</label>
+                <label htmlFor={`kind-${formId}`}><CHTypography as="span" variant="inherit">期日</CHTypography></label>
                 <PullDown
                     items={Object.values(DueKindEnum).map(convertDueKindToDisplayText)}
                     values={Object.values(DueKindEnum)}
@@ -85,7 +87,7 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
                     className={dueKind !== DueKindEnum.DATETIME ? "d-none": ""}
                 />
 
-                <label htmlFor={`priority-${formId}`}>優先度</label>
+                <label htmlFor={`priority-${formId}`}><CHTypography as="span" variant="inherit">優先度</CHTypography></label>
                 <PullDown
                     items={Object.values(PriorityEnum).map(convertPriorityToDisplayText)}
                     values={Object.values(PriorityEnum)}

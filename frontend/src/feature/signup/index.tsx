@@ -1,5 +1,6 @@
 import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
+import CHTypography from "@/components/CHTypography";
 import myAxios from "@/utils/axios";
 import axios from "axios";
 import { useState } from "react";
@@ -43,9 +44,9 @@ const SingnUpPage= () => {
 
     return (
         <>
-            <h1>新規登録</h1>
+            <h1><CHTypography as="span" variant="inherit">新規登録</CHTypography></h1>
 
-            {errorMsg && <p style={{color: "red"}}>{errorMsg}</p>}
+            {errorMsg && <p style={{color: "red"}}><CHTypography as="span" variant="inherit">{errorMsg}</CHTypography></p>}
 
             <div>
                 <CHTextField label="ログインID" type="text" value={loginId} onChange={(e) => setLoginId(e.target.value)} />

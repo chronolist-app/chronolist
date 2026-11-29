@@ -1,5 +1,6 @@
 import { type FC, useContext, useCallback } from "react";
 import classNames from "classnames";
+import CHTypography from "@/components/CHTypography";
 
 import type { ToDoLabelProps } from "@/feature/todolist/types/props";
 import { ToDoLabelCellClassName } from "@/feature/todolist/statics/todolabel-statics";
@@ -50,7 +51,7 @@ const ToDoLabel: FC<ToDoLabelProps> = ({ toDoTask }) => {
                 />
             </div>
             <div className={classNames(ToDoLabelCellClassName.title, toDoTask.isCompleted && "text-decoration-line-through", "p-2", "border")}>
-                {toDoTask.title}
+                <CHTypography as="span" variant="inherit">{toDoTask.title}</CHTypography>
             </div>
             <div className={classNames(ToDoLabelCellClassName.priority, toDoTask.isCompleted && "text-decoration-line-through", "p-2", "border")}>
                 <PriorityDisplayText priority={toDoTask.priority} />

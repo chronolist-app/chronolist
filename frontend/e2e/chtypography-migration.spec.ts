@@ -1,16 +1,22 @@
 import type { Locator } from '@playwright/test';
-import { test, expect, requestFromBrowser } from './fixtures';
+import { test, expect, requestFromBrowser, submitTodoDraft } from './fixtures';
 
 /** 移行前後の実DOM・文字書式・配置をテスト成果物へ残す。 */
 async function typographySnapshot(locator: Locator) {
     return locator.evaluateAll(elements => elements.map(element => {
         const css = getComputedStyle(element);
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        let textNode = walker.nextNode();
+        while (textNode && !textNode.textContent?.trim()) textNode = walker.nextNode();
+        const textStyle = getComputedStyle(textNode?.parentElement ?? element);
         const rect = element.getBoundingClientRect();
         const parent = element.parentElement!.getBoundingClientRect();
         return {
             text: element.textContent, tag: element.tagName,
             font: [css.fontFamily, css.fontSize, css.fontWeight, css.lineHeight, css.letterSpacing],
             color: css.color,
+            textFont: [textStyle.fontFamily, textStyle.fontSize, textStyle.fontWeight, textStyle.lineHeight, textStyle.letterSpacing, textStyle.color],
+            textDecoration: css.textDecorationLine,
             margin: css.margin, padding: css.padding, writingMode: css.writingMode,
             whiteSpace: css.whiteSpace, overflowWrap: css.overflowWrap,
             gridArea: css.gridArea, position: css.position, top: css.top,
@@ -146,6 +152,168 @@ test.describe('TimeBlocking', () => {
                 }
             }
             await test.info().attach('timeblocking-typography.json', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
+        });
+    }
+});
+
+test.describe('ToDo', () => {
+    for (const width of [375, 1280]) {
+        test(`一覧・詳細・期日・登録・完了・削除の文字表示を維持する (${width}px)`, async ({ page, account, environment }) => {
+            // ランダムな初期タスク名がflexの最小幅へ影響しないよう、比較用データだけに揃える。
+            const seeded = await requestFromBrowser(page, environment.apiBaseURL, '/todolist/getAll');
+            const initial = (seeded.body as { id: number; title: string }[]).find(task => task.title === account.seedTitle)!;
+            expect(initial).toBeDefined();
+            const cleared = await page.evaluate(async ({ apiBaseURL, id }) => {
+                const csrf = await fetch(`${apiBaseURL}/api/csrf`, { credentials: 'include' });
+                const { token, headerName } = await csrf.json();
+                const response = await fetch(`${apiBaseURL}/api/todolist/delete`, {
+                    method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json', [headerName]: token }, body: JSON.stringify({ ids: [id] }),
+                });
+                return response.ok;
+            }, { apiBaseURL: environment.apiBaseURL, id: initial.id });
+            expect(cleared).toBeTruthy();
+            const tasks = [
+                { title: '通常タスク', dueKind: 'NONE', dueDate: null, dueTime: null, priority: 'HIGH', isCompleted: false },
+                { title: '長い日本語のタスク名を折り返して表示する'.repeat(2), dueKind: 'DATED', dueDate: '2026-01-15', dueTime: null, priority: 'MIDDLE', isCompleted: false },
+                { title: '日時タスク', dueKind: 'DATETIME', dueDate: '2026-01-15', dueTime: '09:30', priority: 'LOW', isCompleted: false },
+                { title: '完了済みタスク', dueKind: 'NONE', dueDate: null, dueTime: null, priority: 'MIDDLE', isCompleted: true },
+            ];
+            for (const task of tasks) expect((await requestFromBrowser(page, environment.apiBaseURL, '/todolist/register', { ...task, memo: null })).ok).toBeTruthy();
+            await page.setViewportSize({ width, height: 1000 });
+            await page.goto('/todolist');
+            const row = (title: string) => page.locator('.todolabel').filter({ hasText: title });
+            await expect(row(tasks[0].title)).toBeVisible();
+            const samples: Record<string, Awaited<ReturnType<typeof typographySnapshot>>> = {};
+            samples.headers = await typographySnapshot(page.locator('.todotable > div:first-child > div'));
+            await expect(page.locator('#todolist-page')).toHaveCSS('font-size', '20px');
+            samples.layout = (await typographySnapshot(page.locator('#todolist-page'))).map(item => ({ ...item, text: '' }));
+            for (const [index, task] of tasks.entries()) {
+                const cells = row(task.title).locator('.todolabel-title, .todolabel-priority, .todolabel-due');
+                samples[`row${index}`] = await typographySnapshot(cells);
+                await expect(row(task.title).locator('.todolabel-title')).toHaveCSS('font-size', '20px');
+                expect(await row(task.title).locator('.todolabel-title').evaluate(element => element.scrollWidth <= element.clientWidth)).toBeTruthy();
+                if (task.isCompleted) for (const cell of await cells.all()) await expect(cell).toHaveCSS('text-decoration-line', 'line-through');
+                await row(task.title).locator('.todolabel-title').click();
+                const detail = page.locator('#task-detail-display');
+                await expect(detail.locator('.task-detail-display-title')).toHaveText(task.title);
+                samples[`detail${index}`] = await typographySnapshot(detail.locator('.task-detail-display-title, .task-detail-display-due > label, .task-detail-display-priority > label, .task-detail-display-is-completed > label'));
+                await expect(detail.locator('.task-detail-display-due select')).toHaveValue(task.dueKind);
+                await expect(detail.locator('.task-detail-display-priority select')).toHaveValue(task.priority);
+                if (task.dueKind === 'NONE') await expect(row(task.title).locator('.todolabel-due')).toHaveText('--:--');
+                else await expect(row(task.title).locator('.todolabel-due')).toContainText('2026/01/15');
+                if (task.dueKind === 'DATETIME') {
+                    await expect(row(task.title).locator('.todolabel-due')).toContainText('09:30');
+                    const date = detail.locator('input[type="date"]');
+                    await expect(date).toHaveCSS('font-size', '20px');
+                    await expect(detail.locator('.task-detail-display-due select')).toHaveCSS('font-size', '16px');
+                    samples.detailControls = await typographySnapshot(detail.locator('.task-detail-display-due input, .task-detail-display-due select, .task-detail-display-priority select'));
+                }
+                for (const label of await detail.locator('.task-detail-display-due > label, .task-detail-display-priority > label, .task-detail-display-is-completed > label').all()) {
+                    expect(await label.evaluate(element => (element as HTMLLabelElement).control === null)).toBeTruthy();
+                }
+            }
+            await page.getByRole('button', { name: '新規作成', exact: true }).click();
+            const register = page.getByRole('dialog');
+            await expect(register).toHaveCSS('opacity', '1');
+            await expect(register.locator('.modal-dialog')).toHaveCSS('transform', 'none');
+            samples.registerLabels = await typographySnapshot(register.locator('label'));
+            for (const label of await register.locator('label').filter({ hasText: /^(期日|優先度)$/ }).all()) {
+                expect(await label.evaluate(element => (element as HTMLLabelElement).control === null)).toBeTruthy();
+            }
+            await register.getByLabel('タスク名', { exact: true }).fill('新規登録タスク');
+            await register.getByRole('combobox').nth(0).selectOption('DATETIME');
+            await register.locator('input[type="date"]').fill('2026-02-03');
+            await register.locator('input[type="time"]').fill('11:45');
+            await register.getByRole('combobox').nth(1).selectOption('LOW');
+            await submitTodoDraft(page, environment.apiBaseURL);
+            await expect(register).toHaveCount(0);
+            await page.reload();
+            await expect(row('新規登録タスク').locator('.todolabel-due')).toContainText('2026/02/03');
+            await expect(row('新規登録タスク').locator('.todolabel-due')).toContainText('11:45');
+            await expect(row('新規登録タスク').locator('.todolabel-priority')).toHaveText('低');
+            const completed = page.waitForResponse(response => response.url().endsWith('/api/todolist/update/status') && response.request().method() === 'PUT');
+            await row(tasks[0].title).getByRole('checkbox').check();
+            expect((await completed).ok()).toBeTruthy();
+            await expect(row(tasks[0].title).locator('.todolabel-title')).toHaveCSS('text-decoration-line', 'line-through');
+            samples.completed = await typographySnapshot(row(tasks[0].title).locator('.todolabel-title, .todolabel-priority, .todolabel-due'));
+            await page.getByRole('button', { name: '一括削除', exact: true }).click();
+            const deletion = page.getByRole('dialog');
+            await expect(deletion).toHaveCSS('opacity', '1');
+            await expect(deletion.locator('.modal-dialog')).toHaveCSS('transform', 'none');
+            const confirmation = deletion.locator('p');
+            await expect(confirmation).toHaveText('本当に完了済みタスクを全て削除しますか？');
+            await expect(confirmation).toHaveCSS('margin-bottom', '16px');
+            samples.deletion = await typographySnapshot(confirmation);
+            const deleted = page.waitForResponse(response => response.url().endsWith('/api/todolist/delete') && response.request().method() === 'DELETE');
+            await deletion.getByRole('button', { name: '削除', exact: true }).click();
+            const response = await deleted;
+            expect(response.ok()).toBeTruthy();
+            expect(response.request().postDataJSON().ids).toHaveLength(2);
+            await page.reload();
+            await expect(row('新規登録タスク')).toBeVisible();
+            await expect(row(tasks[0].title)).toHaveCount(0);
+            await expect(row(tasks[3].title)).toHaveCount(0);
+            await test.info().attach('todo-typography.json', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
+        });
+    }
+});
+
+test.describe('Auth', () => {
+    for (const width of [375, 1280]) {
+        test(`認証の見出し・エラー・ログアウト通知を維持する (${width}px)`, async ({ page, account, environment }) => {
+            await page.setViewportSize({ width, height: 1000 });
+            const samples: Record<string, Awaited<ReturnType<typeof typographySnapshot>>> = {};
+            const loggedOut = page.waitForResponse(response => response.url().endsWith('/api/logout') && response.request().method() === 'POST');
+            await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
+            expect((await loggedOut).ok()).toBeTruthy();
+            const logout = page.locator('div[style]').filter({ hasText: /^ログアウトしました$/ });
+            await expect(logout).toHaveCSS('color', 'rgb(0, 0, 255)');
+            await expect(logout).not.toHaveAttribute('role');
+            samples.logout = await typographySnapshot(logout);
+            await page.goto('/login');
+            const heading = page.getByRole('heading', { name: 'ログイン画面', level: 1, exact: true });
+            samples.loginHeading = await typographySnapshot(heading);
+            await expect(heading).toHaveCSS('font-size', width === 375 ? '27.625px' : '40px');
+            await expect(page.getByRole('alert')).toHaveCount(0);
+            const login = page.locator('input[name="login_id"]');
+            const password = page.locator('input[name="password"]');
+            for (const input of [login, password]) {
+                const id = await input.getAttribute('id');
+                await expect(page.locator(`label[for="${id}"]`)).toBeVisible();
+                await expect(input).toHaveJSProperty('required', true);
+            }
+            await login.fill(account.loginId);
+            await password.fill('WrongPassword123');
+            const failed = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/login` && response.request().method() === 'POST');
+            await page.getByRole('button', { name: 'APIログイン', exact: true }).click();
+            expect((await failed).status()).toBe(401);
+            const error = page.getByRole('alert');
+            await expect(error).toHaveText('ログインIDまたはパスワードが違います');
+            await expect(error).toHaveCSS('color', 'rgb(255, 0, 0)');
+            samples.loginError = await typographySnapshot(error);
+            await password.fill(account.password);
+            const succeeded = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/login` && response.request().method() === 'POST');
+            await page.getByRole('button', { name: 'APIログイン', exact: true }).click();
+            expect((await succeeded).ok()).toBeTruthy();
+            await expect(page).toHaveURL(`${environment.baseURL}/`);
+            const logoutAgain = page.waitForResponse(response => response.url().endsWith('/api/logout') && response.request().method() === 'POST');
+            await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
+            expect((await logoutAgain).ok()).toBeTruthy();
+            await page.goto('/signup');
+            const signupHeading = page.getByRole('heading', { name: '新規登録', level: 1, exact: true });
+            samples.signupHeading = await typographySnapshot(signupHeading);
+            await page.getByLabel('ログインID', { exact: true }).fill(account.loginId);
+            await page.getByLabel('パスワード', { exact: true }).fill(account.password);
+            const duplicate = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/signup` && response.request().method() === 'POST');
+            await page.getByRole('button', { name: 'サインアップ', exact: true }).click();
+            expect((await duplicate).ok()).toBeFalsy();
+            const signupError = page.locator('p[style]').filter({ hasText: /^Some error happened!/ });
+            await expect(signupError).toBeVisible();
+            await expect(signupError).toHaveCSS('color', 'rgb(255, 0, 0)');
+            await expect(signupError).toHaveCSS('margin-bottom', '16px');
+            await expect(signupError).not.toHaveAttribute('role');
+            samples.signupError = await typographySnapshot(signupError);
+            await test.info().attach('auth-typography.json', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
         });
     }
 });

@@ -8,6 +8,7 @@ import { DueDate, DueTime } from "@/feature/todolist/entity/due-entities";
 import { convertDueKindToDisplayText } from "@/feature/todolist/utils/to-display-text";
 import PullDown from "@/components/pulldown";
 import CommonTaskDetailDisplayClassNames from "./common-class-names";
+import CHTypography from "@/components/CHTypography";
 
 
 // 期日要素固有のクラス名
@@ -19,6 +20,7 @@ const TASK_DETAIL_DISPLAY_DUE_CLASS_NAMES = classNames(
     "d-flex", "flex-column",
 );
 
+/** 期日の独立ラベルと既存の種類・日時入力を表示する。 */
 const Due = () => {
     const { id: selectedTaskId } = useContext(SelectedToDoTaskContext);
     const { tasks, updateTask } = useContext(AllToDoTasksContext);
@@ -52,7 +54,7 @@ const Due = () => {
 
     return (
         <div className={TASK_DETAIL_DISPLAY_DUE_CLASS_NAMES} >
-            <label>期日</label>
+            <label><CHTypography as="span" variant="inherit">期日</CHTypography></label>
             <PullDown
                 items={Object.values(DueKindEnum).map(convertDueKindToDisplayText)}
                 values={Object.values(DueKindEnum)}

@@ -5,6 +5,7 @@ import { SelectedToDoTaskContext } from "../selected-todotask-context"
 import CheckBox from "@/components/checkbox";
 import AllToDoTasksContext from "../all-todotasks-context";
 import { updateStatus } from "../../api/update-api";
+import CHTypography from "@/components/CHTypography";
 
 
 const TASK_DETAIL_DISPLAY_IS_COMPLETED_CLASS_NAME_TAG = "task-detail-display-is-completed";
@@ -14,6 +15,7 @@ const TASK_DETAIL_DISPLAY_IS_COMPLETED_CLASS_NAMES = classNames(
     "d-flex", "align-items-center", "justify-content-center",
 );
 
+/** 完了状態の独立ラベルとチェック操作を表示する。 */
 const IsCompleted = () => {
 
     const { id: selectedTaskId, } = useContext(SelectedToDoTaskContext);
@@ -28,7 +30,7 @@ const IsCompleted = () => {
 
     return (
         <div className={TASK_DETAIL_DISPLAY_IS_COMPLETED_CLASS_NAMES}>
-            <label htmlFor="isCompleted">完了</label>
+            <label htmlFor="isCompleted"><CHTypography as="span" variant="inherit">完了</CHTypography></label>
             <CheckBox defaultChecked={selectedTask && selectedTask.isCompleted} onChange={handleCheckboxChange} />  
         </div>
     )

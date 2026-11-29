@@ -1,5 +1,6 @@
 import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
+import CHTypography from "@/components/CHTypography";
 import { customizedFetch } from "@/utils/fetch";
 import axios from "axios";
 import { useState } from "react";
@@ -53,10 +54,10 @@ const LoginPage = () => {
     
     return (
         <>
-            <h1>ログイン画面</h1>
+            <h1><CHTypography as="span" variant="inherit">ログイン画面</CHTypography></h1>
 
-            {hasError && (<div role="alert" style={{color: "red"}}>ログインIDまたはパスワードが違います</div>)}
-            {hasLogout && (<div style={{color: "blue"}}>ログアウトしました</div>)}
+            {hasError && (<div role="alert" style={{color: "red"}}><CHTypography as="span" variant="inherit">ログインIDまたはパスワードが違います</CHTypography></div>)}
+            {hasLogout && (<div style={{color: "blue"}}><CHTypography as="span" variant="inherit">ログアウトしました</CHTypography></div>)}
 
             <form>
                 <div>
