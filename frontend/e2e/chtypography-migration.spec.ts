@@ -10,6 +10,7 @@ async function typographySnapshot(locator: Locator) {
         return {
             text: element.textContent, tag: element.tagName,
             font: [css.fontFamily, css.fontSize, css.fontWeight, css.lineHeight, css.letterSpacing],
+            color: css.color,
             margin: css.margin, padding: css.padding, writingMode: css.writingMode,
             whiteSpace: css.whiteSpace, overflowWrap: css.overflowWrap,
             gridArea: css.gridArea, position: css.position, top: css.top,
@@ -145,6 +146,137 @@ test.describe('TimeBlocking', () => {
                 }
             }
             await test.info().attach('timeblocking-typography.json', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
+        });
+    }
+});
+
+test.describe('Scheduler', () => {
+    for (const width of [375, 1280]) {
+        test(`通常終日ラベル・作成・SidePanel編集を維持する (${width}px)`, async ({ page, account, environment }) => {
+            void account;
+            test.setTimeout(120_000);
+            await page.setViewportSize({ width, height: 1000 });
+            const month = await page.evaluate(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; });
+            const date = `${month}-15`;
+            const movedDate = `${month}-16`;
+            const timedTitle = '通常予定の長い日本語タイトル';
+            const allDayTitle = '終日予定の長い日本語タイトル';
+            for (const event of [
+                { kind: 'DATED', startAt: `${date}T09:30:00`, endAt: `${date}T10:30:00`, startDate: null, endDate: null, title: timedTitle },
+                { kind: 'ALL_DAY', startAt: null, endAt: null, startDate: date, endDate: `${month}-16`, title: allDayTitle },
+            ]) {
+                const registered = await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/register', { ...event, color: 'BLUE', memo: 'Scheduler文字確認' });
+                expect(registered.ok).toBeTruthy();
+            }
+            const loaded = page.waitForResponse(response => response.url().includes('/api/scheduler/getEvents/') && response.ok());
+            await page.goto('/scheduler');
+            await loaded;
+            const samples: Record<string, Awaited<ReturnType<typeof typographySnapshot>>> = {};
+            for (const [name, title] of [['timed', timedTitle], ['allDay', allDayTitle]]) {
+                const labels = page.locator('.fc-event').filter({ hasText: title }).first().locator('label.p-1');
+                await expect(labels).toHaveCount(2);
+                await expect(labels.nth(1)).toHaveText(title);
+                const formatted = await page.evaluate(time => new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), `${date}T${name === 'timed' ? '09:30' : '00:00'}:00`);
+                await expect(labels.first()).toHaveText(formatted);
+                for (const label of await labels.all()) await expect(label).toHaveCSS('padding', '4px');
+                if (name === 'timed') for (const label of await labels.all()) await expect(label).toHaveCSS('color', 'rgb(0, 0, 255)');
+                samples[`${name}CalendarLabels`] = await typographySnapshot(labels);
+            }
+
+            // FullCalendarは小さなpointer移動を伴うdown/upでdateClickを確定する。
+            const day = (await page.locator(`.fc-daygrid-day[data-date="${month}-01"] .fc-daygrid-day-frame`).boundingBox())!;
+            const x = day.x + day.width / 2;
+            const y = day.y + day.height / 2;
+            await page.mouse.move(x, y);
+            for (const clickCount of [1, 2]) {
+                await page.mouse.down({ clickCount });
+                await page.mouse.move(x + clickCount, y);
+                await page.mouse.up({ clickCount });
+                await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+            }
+            const modal = page.getByRole('dialog');
+            const modalAllDay = modal.getByText('終日', { exact: true });
+            await expect(modalAllDay).toHaveJSProperty('tagName', 'P');
+            await expect(modalAllDay).toHaveCSS('font-size', '16px');
+            samples.modalAllDay = await typographySnapshot(modalAllDay);
+            const modalCheck = modal.getByRole('checkbox');
+            await expect(modalCheck).toBeChecked();
+            await modalCheck.uncheck();
+            await expect(modal.getByRole('group', { name: 'Start Date & Time', exact: true })).toBeVisible();
+            await modalCheck.check();
+            await expect(modal.getByRole('group', { name: 'Start Date', exact: true })).toBeVisible();
+            await modal.getByRole('textbox', { name: 'Title', exact: true }).fill('作成モーダルの予定');
+            const registered = page.waitForResponse(response => response.url().endsWith('/api/scheduler/register') && response.request().method() === 'POST');
+            await modal.getByRole('button', { name: 'Create', exact: true }).click();
+            expect((await registered).ok()).toBeTruthy();
+            await page.reload();
+            await expect(page.locator('.fc-event').filter({ hasText: '作成モーダルの予定' }).first()).toBeVisible();
+
+            await page.locator('.fc-event').filter({ hasText: allDayTitle }).first().click();
+            const checkbox = page.getByRole('checkbox');
+            await expect(checkbox).toBeChecked();
+            const allDayLabel = page.getByText('終日', { exact: true });
+            await expect(allDayLabel).toHaveJSProperty('tagName', 'P');
+            await expect(allDayLabel).toHaveCSS('font-size', '16px');
+            samples.sideAllDay = await typographySnapshot(allDayLabel);
+            const colorLabel = page.locator('label').filter({ hasText: /^カラー$/ });
+            await expect(colorLabel).toHaveCount(1);
+            samples.colorLabel = await typographySnapshot(colorLabel);
+            await page.locator('.fc-event').filter({ hasText: timedTitle }).first().click();
+            await expect(checkbox).not.toBeChecked();
+            const heading = page.getByRole('heading', { name: timedTitle, level: 2, exact: true });
+            await expect(heading).toBeVisible();
+            samples.title = await typographySnapshot(heading);
+            const localDate = await page.evaluate(date => new Date(`${date}T00:00:00`).toLocaleDateString(), date);
+            samples.dates = await typographySnapshot(page.getByText(localDate, { exact: true }));
+            samples.startTime = await typographySnapshot(page.locator('p').filter({ hasText: /^09:30$/ }));
+
+            const updateURL = `${environment.apiBaseURL}/api/scheduler/update`;
+            await heading.dblclick();
+            const titleInput = page.locator('input[type="text"]');
+            await expect(titleInput).toBeFocused();
+            samples.titleInput = await typographySnapshot(titleInput);
+            const titleSaved = page.waitForResponse(response => response.url() === updateURL && response.request().method() === 'PUT');
+            await titleInput.fill('  通常予定編集後  ');
+            await titleInput.press('Enter');
+            const titleResponse = await titleSaved;
+            expect(titleResponse.ok()).toBeTruthy();
+            expect(titleResponse.request().postDataJSON()).toEqual(expect.objectContaining({ title: '通常予定編集後' }));
+            await page.getByText(localDate, { exact: true }).first().dblclick();
+            const dateInput = page.locator('input[type="date"]');
+            await expect(dateInput).toBeFocused();
+            samples.dateInput = await typographySnapshot(dateInput);
+            const dateSaved = page.waitForResponse(response => response.url() === updateURL && response.request().method() === 'PUT');
+            await dateInput.fill(movedDate);
+            await allDayLabel.click();
+            const dateResponse = await dateSaved;
+            expect(dateResponse.ok()).toBeTruthy();
+            expect(dateResponse.request().postDataJSON()).toEqual(expect.objectContaining({ startAt: `${movedDate}T09:30:00` }));
+            await page.locator('p').filter({ hasText: /^09:30$/ }).dblclick();
+            const timeInput = page.locator('input[type="time"]');
+            await expect(timeInput).toBeFocused();
+            samples.timeInput = await typographySnapshot(timeInput);
+            const timeSaved = page.waitForResponse(response => response.url() === updateURL && response.request().method() === 'PUT');
+            await timeInput.fill('11:45');
+            await timeInput.press('Escape');
+            const timeResponse = await timeSaved;
+            expect(timeResponse.ok()).toBeTruthy();
+            expect(timeResponse.request().postDataJSON()).toEqual(expect.objectContaining({ startAt: `${movedDate}T11:45:00` }));
+            for (const allDay of [true, false]) {
+                const kindSaved = page.waitForResponse(response => response.url() === updateURL && response.request().method() === 'PUT');
+                await checkbox.setChecked(allDay);
+                const response = await kindSaved;
+                expect(response.ok()).toBeTruthy();
+                expect(response.request().postDataJSON()).toEqual(expect.objectContaining({ kind: allDay ? 'ALL_DAY' : 'DATED' }));
+            }
+            await page.reload();
+            await page.locator('.fc-event').filter({ hasText: '通常予定編集後' }).first().click();
+            await expect(page.getByRole('heading', { name: '通常予定編集後', level: 2, exact: true })).toBeVisible();
+            await expect(page.getByRole('checkbox')).not.toBeChecked();
+            const stored = await requestFromBrowser(page, environment.apiBaseURL, `/scheduler/getEvents/${month}-01/${month}-28`);
+            expect(stored.ok).toBeTruthy();
+            expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ title: '通常予定編集後', kind: 'DATED', startAt: `${movedDate}T00:00:00` })]));
+            await test.info().attach('scheduler-typography.json', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
         });
     }
 });

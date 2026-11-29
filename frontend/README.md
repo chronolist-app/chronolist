@@ -375,3 +375,14 @@ Box/Stackの領域配置や入力コントロール、先行移行済みTimeBloc
 `npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep TimeBlocking`は専用環境の実APIで375px / 1280pxを確認し、
 読み込みstatus、文字書式・凡例位置、通常/終日予定、dt/dd・改行メモ、予定詳細と編集リンクを検証します。
 各テストの`timeblocking-typography.json`添付には実DOMの文字書式・余白・配置を記録します。
+
+### Schedulerの文字表示
+
+予定作成モーダルとSidePanelの「終日」はCHTypographyのbody / pで表示し、チェックボックスとの既存の並びを維持します。
+FullCalendarのeventContentで描画する時刻・タイトルとSidePanelのカラーは、外側のlabelを保ち、内側に`as="span" variant="inherit"`を使います。
+これにより既存のlabel構造、Bootstrapのpaddingクラス、予定の動的な文字色と親フォントを維持します。
+FullCalendarが生成する日付・月見出し・ボタン等のDOM、およびPicker・フォーム・構造コンポーネントが所有するラベルは各コンポーネントの責務とし、二重ラップしません。
+既存labelと入力の関連付けや、終日範囲変換・APIの処理は文字移行では変更しません。
+`npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep Scheduler`で375px / 1280pxの独自ラベル、
+通常・終日切替、作成保存、SidePanelのタイトル・日付・時刻編集と保存後再読込を実APIで検証します。
+`scheduler-typography.json`添付に表示・入力の文字書式と配置を記録します。
