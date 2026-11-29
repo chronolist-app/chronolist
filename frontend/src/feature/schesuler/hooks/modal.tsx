@@ -1,7 +1,8 @@
 import { useCallback, useContext, useState } from "react";
 import dayjs, { Dayjs } from 'dayjs';
 import type { ScheduleKind } from "../types/statics";
-import { Stack, Typography } from "@mui/material";
+import { Stack } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
@@ -17,6 +18,7 @@ import SelectedCalendarEventContext from "../components/contexts/selected-event"
 import CHTextField from "@/components/CHTextField";
 
 
+/** 予定の作成フォームと、入力・保存操作を提供する。 */
 const useRegisterEventModal = () => {
     const [ values, setValues ] = useState(initialModalFormValues());
     const { setEvents } = useContext(CalendarEventsContext);
@@ -125,7 +127,7 @@ const useRegisterEventModal = () => {
             />
             <Stack direction={"column"} alignItems={"end"} spacing={1}>
                 <Stack direction={"row"}>
-                    <Typography>終日</Typography>
+                    <CHTypography>終日</CHTypography>
                     <CheckBox defaultChecked={values.kind === "ALL_DAY"} onChange={handleChangeKind} />
                 </Stack>
                 <Stack direction={"column"} spacing={1} alignItems={"center"}>

@@ -97,7 +97,7 @@ for (const width of [375, 1280]) {
         await page.setViewportSize({ width, height: 1000 });
         const response = await page.goto('/e2e/chtypography.html');
         expect(response?.ok()).toBeTruthy();
-        const variants = { pageTitle: ['H1', '34px', '400'], sectionTitle: ['H2', '24px', '400'], title: ['H3', '20px', '500'], body: ['P', '16px', '400'], bodySmall: ['P', '14px', '400'], caption: ['SPAN', '12px', '400'] };
+        const variants = { pageTitle: ['H1', '34px', '400'], sectionTitle: ['H2', '24px', '400'], title: ['H3', '20px', '500'], body: ['P', '16px', '400'], bodySmall: ['P', '14px', '400'], caption: ['SPAN', '12px', '400'], displayTitle: ['H2', '60px', '300'], label: ['P', '14px', '500'] };
         for (const mode of ['light', 'dark']) {
             const section = page.getByTestId(mode);
             for (const [variant, [tag, size, weight]] of Object.entries(variants)) {
@@ -113,7 +113,12 @@ for (const width of [375, 1280]) {
                 const styles = await text.evaluate(element => { const css = getComputedStyle(element); return [css.fontSize, css.lineHeight, css.fontWeight, css.fontFamily]; });
                 expect(await changed.evaluate(element => { const css = getComputedStyle(element); return [css.fontSize, css.lineHeight, css.fontWeight, css.fontFamily]; })).toEqual(styles);
                 if (variant === 'title') expect(await section.getByTestId('mui-title').evaluate(element => { const css = getComputedStyle(element); return [css.fontSize, css.lineHeight, css.fontWeight, css.fontFamily]; })).toEqual(styles);
+                if (variant === 'displayTitle' || variant === 'label') expect(await section.getByTestId(`mui-${variant}`).evaluate(element => { const css = getComputedStyle(element); return [css.fontSize, css.lineHeight, css.fontWeight, css.fontFamily]; })).toEqual(styles);
             }
+            const typography = (element: Element) => { const css = getComputedStyle(element); return [css.fontFamily, css.fontSize, css.fontWeight, css.lineHeight, css.letterSpacing]; };
+            expect(await section.getByTestId('inherit').evaluate(typography)).toEqual(await section.getByTestId('inherit-parent').evaluate(typography));
+            await expect(section.getByTestId('inherit')).toHaveJSProperty('tagName', 'SPAN');
+            await expect(section.getByTestId('inherit-as')).toHaveCSS('font-size', '21px');
             const colors = mode === 'light'
                 ? { inherit: 'rgb(12, 100, 180)', text: 'rgba(0, 0, 0, 0.87)', muted: 'rgba(0, 0, 0, 0.6)', danger: 'rgb(211, 47, 47)' }
                 : { inherit: 'rgb(12, 100, 180)', text: 'rgb(255, 255, 255)', muted: 'rgba(255, 255, 255, 0.7)', danger: 'rgb(244, 67, 54)' };
@@ -141,3 +146,45 @@ for (const width of [375, 1280]) {
         })).toBeTruthy();
     });
 }
+
+test('Editable4種の値同期・確定・入力書式', async ({ page }) => {
+    await page.goto('/e2e/chtypography.html');
+    const result = page.getByTestId('edit-result');
+    await expect(page.getByTestId('edit-number')).toHaveText('0');
+    await page.getByRole('button', { name: '外部値変更' }).click();
+    await expect(page.getByTestId('edit-text')).toHaveText('変更後');
+    await expect(page.getByTestId('edit-number')).toHaveText('5');
+    await expect(page.getByTestId('edit-time')).toHaveText('11:45');
+    for (const [kind, value, key, expected] of [
+        ['text', '  前後空白  ', 'Enter', 'text:前後空白'],
+        ['number', '0', 'Escape', 'number:0'],
+        ['time', '12:15', 'Enter', 'time:12:15'],
+        ['date', '2026-02-05', 'Enter', 'date:5'],
+    ]) {
+        const wrapper = page.getByTestId(`edit-${kind}`);
+        await expect(wrapper.locator('.editable-custom')).toHaveCSS('font-size', '23px');
+        await wrapper.locator('.editable-custom').dblclick();
+        const input = wrapper.locator('input');
+        await expect(input).toBeFocused();
+        await expect(input).toHaveCSS('font-size', '23px');
+        await expect(input).toHaveCSS('font-weight', '700');
+        await expect(input.locator('..')).toHaveCSS('text-align', 'center');
+        await expect(input).toHaveCSS('text-align', 'start');
+        await input.fill(value);
+        await input.press(key);
+        await expect(wrapper.locator('input')).toHaveCount(0);
+        await expect(result).toHaveText(expected);
+    }
+    const date = page.getByTestId('edit-date');
+    await date.dblclick();
+    await date.locator('input').fill('2026-01-01');
+    await date.locator('input').press('Enter');
+    await date.dblclick();
+    await expect(date.locator('input')).toHaveValue('2026-02-04');
+    await date.locator('input').press('Escape');
+    const text = page.getByTestId('edit-text');
+    await text.locator('.editable-custom').dblclick();
+    await text.locator('input').fill('blur確定');
+    await page.getByTestId('edit-result').click();
+    await expect(result).toHaveText('text:blur確定');
+});

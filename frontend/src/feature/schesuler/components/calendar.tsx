@@ -12,9 +12,11 @@ import { getCalendarEvents } from "../api/get";
 import { fromDateString, prevDate } from "@/utils/date";
 import { formattedTime } from "@/utils/time";
 import { Box } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
 import useRegisterEventModal from "../hooks/modal";
 import { loadCalendarRange } from "../utils/selection";
 
+/** カレンダーの独自予定ラベルと選択・作成操作を表示する。 */
 const Calendar = () => {
     const { events, setEvents } = useContext(CalendarEventsContext);
     const { setEventClientId: setSelectedEventId } = useContext(SelectedCalendarEventContext);
@@ -72,9 +74,9 @@ const Calendar = () => {
         return (
             <>
                 <label className="p-1" style={labelStyle}>
-                    {arg.event.start && formattedTime(arg.event.start)}
+                    <CHTypography as="span" variant="inherit">{arg.event.start && formattedTime(arg.event.start)}</CHTypography>
                 </label>
-                <label className="p-1" style={labelStyle}>{arg.event.title}</label>
+                <label className="p-1" style={labelStyle}><CHTypography as="span" variant="inherit">{arg.event.title}</CHTypography></label>
             </>
         )
     }, []);

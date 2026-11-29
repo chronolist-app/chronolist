@@ -1,0 +1,40 @@
+/* 日付固有の30pxを維持し、共通bodyの書式より優先する。 */
+p.ch-timeblocking-date {
+    font-size: 30px;
+}
+
+.ch-timeblocking-schedule-heading {
+    grid-area: scheduleHeading;
+    padding-inline: 0;
+    overflow-wrap: anywhere;
+}
+
+.ch-timeblocking-table-heading {
+    grid-area: tableHeading;
+    padding-inline: 4px;
+    overflow-wrap: anywhere;
+}
+
+/* 既存テーマのsm=600px、spacing(0.5)=4pxと同じ配置にする。 */
+@media (min-width: 600px) {
+    .ch-timeblocking-schedule-heading {
+        padding-inline: 4px;
+    }
+}
+
+.ch-timeblocking-legend {
+    grid-area: 1 / 1;
+    position: relative;
+    border-top-style: solid;
+}
+
+.ch-timeblocking-schedule-text {
+    padding-inline: 4px;
+    overflow-wrap: anywhere;
+}
+
+.ch-timeblocking-description {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

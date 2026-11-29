@@ -1,5 +1,6 @@
 import type { FC } from "react";
-import { Stack, Typography } from "@mui/material";
+import { Stack } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 
 import CheckBox from "@/components/checkbox";
@@ -30,6 +31,7 @@ type DateTimeBox = {
     onChange: (time: Date) => void,
 }
 
+/** 予定の通常・終日切替と、開始・終了の日時編集を表示する。 */
 const Time: FC<TimeProps> = ({
     kind,
     start,
@@ -55,7 +57,7 @@ const AllDayCheckBox: FC<AllDayCheckBoxProps> = ({kind, onChangeKind}) => {
     return (
         <>
             <Stack direction={"row"} sx={{justifyContent: "flex-end", width: "100%"}}>
-                <Typography>終日</Typography>
+                <CHTypography>終日</CHTypography>
                 <CheckBox defaultChecked={kind === "ALL_DAY"} onChange={(checked) => onChangeKind(checked ? "ALL_DAY" : "DATED")} />
             </Stack>
         </>

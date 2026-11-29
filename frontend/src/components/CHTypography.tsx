@@ -3,7 +3,7 @@ import { useTheme } from "@mui/material/styles";
 import type { HTMLAttributes } from "react";
 
 /** 文字の用途を表す。HTML要素はasで独立して選択できる。 */
-export type CHTypographyVariant = "pageTitle" | "sectionTitle" | "title" | "body" | "bodySmall" | "caption";
+export type CHTypographyVariant = "pageTitle" | "sectionTitle" | "title" | "body" | "bodySmall" | "caption" | "displayTitle" | "label" | "inherit";
 /** 文字を描画するHTML要素。 */
 export type CHTypographyElement = "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span" | "div" | "dt" | "dd";
 /** 親からの継承、またはテーマの文字色。 */
@@ -20,6 +20,9 @@ export type CHTypographyProps = Omit<HTMLAttributes<HTMLElement>, "color"> & {
 };
 
 const VARIANTS = {
+    displayTitle: { theme: "h2", element: "h2" },
+    label: { theme: "subtitle2", element: "p" },
+    inherit: { theme: "inherit", element: "span" },
     pageTitle: { theme: "h4", element: "h1" },
     sectionTitle: { theme: "h5", element: "h2" },
     title: { theme: "h6", element: "h3" },
@@ -35,7 +38,9 @@ const CHTypography = ({ variant = "body", as, color = "inherit", weight, ...attr
     const colors = { inherit: "inherit", text: theme.palette.text.primary, muted: theme.palette.text.secondary, danger: theme.palette.error.main };
     const weights = { regular: theme.typography.fontWeightRegular, medium: theme.typography.fontWeightMedium, bold: theme.typography.fontWeightBold };
     return <Typography {...attributes} variant={selected.theme} component={as ?? selected.element}
-        sx={{ ...theme.typography[selected.theme], color: colors[color], ...(weight === undefined ? {} : { fontWeight: weights[weight] }) }} />;
+        sx={{ ...(selected.theme === "inherit" ? {
+            fontFamily: "inherit", fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit", letterSpacing: "inherit",
+        } : theme.typography[selected.theme]), color: colors[color], ...(weight === undefined ? {} : { fontWeight: weights[weight] }) }} />;
 };
 
 export default CHTypography;

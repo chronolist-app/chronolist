@@ -1,20 +1,22 @@
+import CHTypography, { type CHTypographyVariant, type CHTypographyElement } from "./CHTypography";
 import { Time } from "@/utils/time";
-import { Input, Typography, type SxProps, type TypographyVariant } from "@mui/material";
+import { Input } from "@mui/material";
 import { useCallback, useEffect, useState, type FC } from "react";
 
 
 type EditableTimeTextProps = {
     value?: Time,
-    variant?: TypographyVariant | "inherit"
+    variant?: CHTypographyVariant
     style?: React.CSSProperties
-    sx?: SxProps
+    as?: CHTypographyElement,
+    className?: string,
     onChange?: (value: Time) => void
 };
 
 /**
  * ダブルクリックで編集可能な時刻を表示するコンポーネント
  */
-const EditableTimeText: FC<EditableTimeTextProps> = ({ value, variant, style, sx, onChange }) => {
+const EditableTimeText: FC<EditableTimeTextProps> = ({ value, variant, style, as, className, onChange }) => {
     const [ isEditing, setIsEditing ] = useState(false);
     const [ time, setTime ] = useState<Time>(value || new Time());
 
@@ -42,12 +44,13 @@ const EditableTimeText: FC<EditableTimeTextProps> = ({ value, variant, style, sx
     }, [handleFinishEdit]);
 
     const textNode = (
-        <Typography
+        <CHTypography
             style={style}
             variant={variant}
+            as={as}
             onDoubleClick={() => setIsEditing(true)}
-            sx={sx}
-        >{time.toString()}</Typography>
+            className={className}
+        >{time.toString()}</CHTypography>
     );
     const editNode = (
         <Input
@@ -57,7 +60,7 @@ const EditableTimeText: FC<EditableTimeTextProps> = ({ value, variant, style, sx
             onChange={handleOnChange}
             onKeyDown={(e) => {handleKeyDown(e);}}
             onBlur={handleFinishEdit}
-            sx={sx}
+            className={className}
             style={style}
         />
     );

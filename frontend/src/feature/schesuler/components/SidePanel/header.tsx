@@ -29,7 +29,7 @@ const Header: FC<SidePanelHeaderProps> = ({ title, setTitle, onDelete }) => {
                 <Stack direction={"row"} sx={{justifyContent: "flex-end"}}>
                     <DeleteButton onDelete={onDelete} />
                 </Stack>
-                <EditableText value={title} onChange={setTitle} variant="h2" sx={{textAlign: "center"}}/>
+                <EditableText value={title} onChange={setTitle} variant="displayTitle" as="h2" style={{textAlign: "center"}}/>
             </Stack>
         </>
     )

@@ -7,7 +7,7 @@ import type { CHTypographyProps } from "../src/components/CHTypography.tsx";
 
 const { default: CHTypography } = await loadTsx<typeof import("../src/components/CHTypography.tsx")>(new URL("../src/components/CHTypography.tsx", import.meta.url));
 const render = (props: CHTypographyProps) => renderToStaticMarkup(createElement(CHTypography, props));
-const variants = { pageTitle: ["h1", "h4"], sectionTitle: ["h2", "h5"], title: ["h3", "h6"], body: ["p", "body1"], bodySmall: ["p", "body2"], caption: ["span", "caption"] } as const;
+const variants = { pageTitle: ["h1", "h4"], sectionTitle: ["h2", "h5"], title: ["h3", "h6"], body: ["p", "body1"], bodySmall: ["p", "body2"], caption: ["span", "caption"], displayTitle: ["h2", "h2"], label: ["p", "subtitle2"], inherit: ["span", "inherit"] } as const;
 
 test("全variantの既定タグとテーマの文字スタイルを対応させる", () => {
     for (const [variant, [tag, theme]] of Object.entries(variants)) {
