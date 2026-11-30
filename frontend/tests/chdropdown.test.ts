@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { loadTsx } from "./helpers/load-tsx.ts";
+import type { CHDropdownProps } from "../src/components/CHDropdown.tsx";
+
+const { default: CHDropdown } = await loadTsx<typeof import("../src/components/CHDropdown.tsx")>(new URL("../src/components/CHDropdown.tsx", import.meta.url));
+const options = [{ value: "HIGH", label: "高" }, { value: "MIDDLE", label: "中" }, { value: "LOW", label: "低" }] as const;
+const render = (props: Partial<CHDropdownProps<string>> = {}) => renderToStaticMarkup(createElement(CHDropdown, { options, value: "HIGH", onChange: () => {}, ...props }));
+const select = (html: string) => html.match(/<select\b[^>]*>/)![0];
+
+test("表示文言と値を分離し、controlled値を選択する", () => {
+    const html = render();
+    assert.match(html, /<option value="HIGH" selected="">高<\/option>/);
+    assert.match(html, /<option value="MIDDLE">中<\/option>/);
+    assert.match(html, /<option value="LOW">低<\/option>/);
+});
+
+test("明示IDとラベル・補足・外部説明・エラーを関連付ける", () => {
+    const html = render({ id: "priority", label: "優先度", helperText: "説明", error: true, "aria-describedby": "external" });
+    assert.match(html, /<label[^>]*for="priority"/);
+    assert.match(html, /id="priority-helper-text"/);
+    assert.match(select(html), /aria-describedby="external priority-helper-text"/);
+    assert.match(select(html), /aria-invalid="true"/);
+    assert.match(html, /data-shrink="true"/);
+});
+
+test("生成IDは複数インスタンスで一意", () => {
+    const html = renderToStaticMarkup(createElement("div", null, ...[1, 2].map(key => createElement(CHDropdown, { key, options, value: "", onChange: () => {}, label: "選択" }))));
+    const ids = [...html.matchAll(/<select[^>]*id="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(ids.length, 2);
+    assert.notEqual(ids[0], ids[1]);
+    for (const id of ids) assert.ok(html.includes(`for="${id}"`));
+});
+
+test("0を補足表示し、空補足は関連付けない", () => {
+    assert.match(render({ id: "zero", helperText: 0 }), /id="zero-helper-text"[^>]*>0<\/p>/);
+    for (const helperText of ["", false, null, undefined]) assert.doesNotMatch(select(render({ helperText })), /aria-describedby/);
+});
+
+test("標準属性と状態・サイズ・全幅を反映する", () => {
+    const html = render({ required: true, disabled: true, size: "small", fullWidth: true, name: "priority", "aria-label": "選択", className: "outer", style: { width: 200 } });
+    for (const attribute of ['required=""', 'disabled=""', 'name="priority"', 'aria-label="選択"']) assert.ok(select(html).includes(attribute));
+    assert.match(html, /MuiInputBase-sizeSmall/);
+    assert.match(html, /MuiFormControl-fullWidth/);
+    assert.match(html, /class="[^"]*outer/);
+    assert.doesNotMatch(render({ size: "medium" }), /MuiInputBase-sizeSmall/);
+    assert.doesNotMatch(render(), /MuiInputBase-sizeSmall/);
+});
+
+test("空optionsと不一致値は未選択を表示し、通知しない", () => {
+    let calls = 0;
+    for (const props of [{ options: [] }, { value: "UNKNOWN" }]) {
+        const html = render({ ...props, onChange: () => { calls++; } });
+        assert.match(html, /<option value=""[^>]*selected=""[^>]*><\/option>/);
+        assert.doesNotMatch(html, /value="HIGH" selected/);
+    }
+    assert.equal(calls, 0);
+});

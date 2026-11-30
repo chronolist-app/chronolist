@@ -12,7 +12,7 @@ const TASK_DETAIL_DISPLAY_IS_COMPLETED_CLASS_NAME_TAG = "task-detail-display-is-
 const TASK_DETAIL_DISPLAY_IS_COMPLETED_CLASS_NAMES = classNames(
     TASK_DETAIL_DISPLAY_IS_COMPLETED_CLASS_NAME_TAG,
     "mx-1",
-    "d-flex", "align-items-center", "justify-content-center",
+    "d-flex", "align-items-center",
 );
 
 /** 完了状態の独立ラベルとチェック操作を表示する。 */
@@ -31,7 +31,7 @@ const IsCompleted = () => {
     return (
         <div className={TASK_DETAIL_DISPLAY_IS_COMPLETED_CLASS_NAMES}>
             <label htmlFor="isCompleted"><CHTypography as="span" variant="inherit">完了</CHTypography></label>
-            <CheckBox defaultChecked={selectedTask && selectedTask.isCompleted} onChange={handleCheckboxChange} />  
+            <CheckBox defaultChecked={selectedTask && selectedTask.isCompleted} onChange={handleCheckboxChange} />
         </div>
     )
 }

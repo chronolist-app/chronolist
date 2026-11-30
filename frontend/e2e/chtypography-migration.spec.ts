@@ -208,7 +208,8 @@ test.describe('ToDo', () => {
                     await expect(detail.locator('.task-detail-display-due select')).toHaveCSS('font-size', '16px');
                     samples.detailControls = await typographySnapshot(detail.locator('.task-detail-display-due input, .task-detail-display-due select, .task-detail-display-priority select'));
                 }
-                for (const label of await detail.locator('.task-detail-display-due > label, .task-detail-display-priority > label, .task-detail-display-is-completed > label').all()) {
+                expect(await detail.locator('.task-detail-display-priority > label').evaluate(element => (element as HTMLLabelElement).control === document.querySelector('.task-detail-display-priority select'))).toBeTruthy();
+                for (const label of await detail.locator('.task-detail-display-due > label, .task-detail-display-is-completed > label').all()) {
                     expect(await label.evaluate(element => (element as HTMLLabelElement).control === null)).toBeTruthy();
                 }
             }
