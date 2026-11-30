@@ -1,4 +1,4 @@
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useContext, useId, useState } from "react";
 import dayjs, { Dayjs } from 'dayjs';
 import type { ScheduleKind } from "../types/statics";
 import { Stack } from "@mui/material";
@@ -6,7 +6,7 @@ import CHTypography from "@/components/CHTypography";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import PullDown from "@/components/pulldown";
+import CHDropdown from "@/components/CHDropdown";
 import useModal from "@/hooks/use-modal";
 import CalendarEvent from "../entity/calendarEvent";
 import { fromInclusiveAllDayRange, fromTimedRange } from "../entity/allDayRange";
@@ -20,6 +20,7 @@ import CHTextField from "@/components/CHTextField";
 
 /** 予定の作成フォームと、入力・保存操作を提供する。 */
 const useRegisterEventModal = () => {
+    const colorId = useId();
     const [ values, setValues ] = useState(initialModalFormValues());
     const { setEvents } = useContext(CalendarEventsContext);
     const { setEventClientId: setSelectedEventId } = useContext(SelectedCalendarEventContext);
@@ -136,11 +137,16 @@ const useRegisterEventModal = () => {
                     <EndDateTimeField />
                 </Stack>
             </Stack>
-            <PullDown
-                items={["BLACK", "RED", "ORANGE", "YELLOW", "GREEN", "BLUE", "PURPLE", "PINK"]}
-                onChange={(color) => setValues((v) => ({ ...v, color }))}
-                defaultValue={values.color}
-            />
+            <Stack direction="column" style={{ width: "100%" }}>
+                <label htmlFor={colorId}><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
+                <CHDropdown
+                    id={colorId}
+                    options={["BLACK", "RED", "ORANGE", "YELLOW", "GREEN", "BLUE", "PURPLE", "PINK"].map(color => ({ value: color, label: color }))}
+                    onChange={(color) => setValues((v) => ({ ...v, color }))}
+                    value={values.color}
+                    fullWidth
+                />
+            </Stack>
             <CHTextField
                 label="Memo"
                 value={values.memo}

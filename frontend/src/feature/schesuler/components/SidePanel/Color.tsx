@@ -1,6 +1,6 @@
-import PullDown from "@/components/pulldown"
+import CHDropdown from "@/components/CHDropdown"
 import { Stack } from "@mui/material"
-import type { FC } from "react"
+import { useId, type FC } from "react"
 import CHTypography from "@/components/CHTypography";
 
 type ColorProps = {
@@ -22,14 +22,17 @@ const colors: string[] = [
 
 /** 色の独立ラベルと候補の選択操作を表示する。 */
 const Color: FC<ColorProps> = ({ color, onChange }) => {
+    const colorId = useId();
     return (
         <>
             <Stack direction={"column"}>
-                <label><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
-                <PullDown
-                    items={colors}
+                <label htmlFor={colorId}><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
+                <CHDropdown
+                    id={colorId}
+                    options={colors.map(value => ({ value, label: value }))}
                     onChange={onChange}
-                    defaultValue={color}
+                    value={colors.includes(color) ? color : colors[0]}
+                    fullWidth
                 />
             </Stack>
         </>
