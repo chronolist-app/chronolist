@@ -13,8 +13,9 @@ const TASK_DETAIL_DISPLAY_PRIORITY_CLASS_NAME_TAG = "task-detail-display-priorit
 // 優先度要素が持つクラス群
 const TASK_DETAIL_DISPLAY_PRIORITY_CLASS_NAMES = classNames(
     TASK_DETAIL_DISPLAY_PRIORITY_CLASS_NAME_TAG,
-    "mx-1", 
+    "mx-1",
     "d-flex",
+    "align-items-center",
 );
 
 /** 優先度の独立ラベルと選択操作を表示する。 */
