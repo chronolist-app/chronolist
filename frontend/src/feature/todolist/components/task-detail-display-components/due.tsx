@@ -1,12 +1,12 @@
 import classNames from "classnames";
-import { useContext } from "react";
+import { useContext, useId } from "react";
 
 import { SelectedToDoTaskContext } from "../selected-todotask-context";
 import AllToDoTasksContext from "../all-todotasks-context";
 import { type DueKind, DueKindEnum } from "@/feature/todolist/types/statics";
 import { DueDate, DueTime } from "@/feature/todolist/entity/due-entities";
 import { convertDueKindToDisplayText } from "@/feature/todolist/utils/to-display-text";
-import PullDown from "@/components/pulldown";
+import CHDropdown from "@/components/CHDropdown";
 import CommonTaskDetailDisplayClassNames from "./common-class-names";
 import CHTypography from "@/components/CHTypography";
 
@@ -22,13 +22,13 @@ const TASK_DETAIL_DISPLAY_DUE_CLASS_NAMES = classNames(
 
 /** 期日の独立ラベルと既存の種類・日時入力を表示する。 */
 const Due = () => {
+    const dueKindId = useId();
     const { id: selectedTaskId } = useContext(SelectedToDoTaskContext);
     const { tasks, updateTask } = useContext(AllToDoTasksContext);
     const selectedTask = tasks.find(task => task.id === selectedTaskId);
 
-    const handleSelect = (value: string) => {
+    const handleSelect = (dueKind: DueKind) => {
         if (!selectedTask) return;
-        const dueKind = value as DueKind;
         switch (dueKind) {
             case DueKindEnum.NONE:
                 updateTask({...selectedTask, dueKind, dueDate: null, dueTime: null}, true);
@@ -54,12 +54,12 @@ const Due = () => {
 
     return (
         <div className={TASK_DETAIL_DISPLAY_DUE_CLASS_NAMES} >
-            <label><CHTypography as="span" variant="inherit">期日</CHTypography></label>
-            <PullDown
-                items={Object.values(DueKindEnum).map(convertDueKindToDisplayText)}
-                values={Object.values(DueKindEnum)}
+            <label htmlFor={dueKindId}><CHTypography as="span" variant="inherit">期日</CHTypography></label>
+            <CHDropdown<DueKind>
+                id={dueKindId}
+                options={Object.values(DueKindEnum).map(value => ({ value, label: convertDueKindToDisplayText(value) }))}
                 onChange={handleSelect}
-                defaultValue={selectedTask && selectedTask.dueKind}
+                value={selectedTask?.dueKind ?? DueKindEnum.NONE}
             />
             <input
                 type="date"
