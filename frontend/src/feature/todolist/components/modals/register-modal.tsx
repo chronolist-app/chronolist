@@ -1,5 +1,4 @@
-import { useContext, useState, type FC } from "react";
-import { v4 } from "uuid";
+import { useContext, useId, useState, type FC } from "react";
 import classNames from "classnames";
 
 import { DueDate, DueTime } from "@/feature/todolist/entity/due-entities";
@@ -9,7 +8,7 @@ import { type ToDoTask } from "@/feature/todolist/types/todotask";
 import { SelectedToDoTaskContext } from "../selected-todotask-context";
 import AllToDoTasksContext from "../all-todotasks-context";
 import { resiterTask } from "@/feature/todolist/api/register-api";
-import PullDown from "@/components/pulldown";
+import CHDropdown from "@/components/CHDropdown";
 import { convertDueKindToDisplayText, convertPriorityToDisplayText } from "../../utils/to-display-text";
 import CHTextField from "@/components/CHTextField";
 import CHTypography from "@/components/CHTypography";
@@ -48,7 +47,7 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
         setSelectedTaskId?.(newId);
     };
 
-    const formId = v4();
+    const formId = useId();
 
     return (
         <ChronolistModal
@@ -64,12 +63,11 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
                 <CHTextField label="タスク名" type="text" id={`title-${formId}`} value={title} onChange={(e) => setTitle(e.target.value.trim())}/>
 
                 <label htmlFor={`kind-${formId}`}><CHTypography as="span" variant="inherit">期日</CHTypography></label>
-                <PullDown
-                    items={Object.values(DueKindEnum).map(convertDueKindToDisplayText)}
-                    values={Object.values(DueKindEnum)}
-                    onChange={(value) => setDueKind(value as DueKind)}
-                    formLabel={`kind-${formId}`}
-                    defaultValue={DEFAULT_DUE_KIND}
+                <CHDropdown<DueKind>
+                    options={Object.values(DueKindEnum).map(value => ({ value, label: convertDueKindToDisplayText(value) }))}
+                    onChange={setDueKind}
+                    id={`kind-${formId}`}
+                    value={dueKind}
                 />
 
                 <input
@@ -88,12 +86,11 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
                 />
 
                 <label htmlFor={`priority-${formId}`}><CHTypography as="span" variant="inherit">優先度</CHTypography></label>
-                <PullDown
-                    items={Object.values(PriorityEnum).map(convertPriorityToDisplayText)}
-                    values={Object.values(PriorityEnum)}
-                    onChange={(value) => setPriority(value as Priority)}
-                    formLabel={`priority-${formId}`}
-                    defaultValue={DEFAULT_PRIORITY}
+                <CHDropdown<Priority>
+                    options={Object.values(PriorityEnum).map(value => ({ value, label: convertPriorityToDisplayText(value) }))}
+                    onChange={setPriority}
+                    id={`priority-${formId}`}
+                    value={priority}
                 />
             </div>
         </ChronolistModal>
