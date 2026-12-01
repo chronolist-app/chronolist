@@ -450,3 +450,51 @@ defaultValue・multiple・children・MUI専用属性（sx / slotProps）は公�
 [専用ブラウザ環境](../docs/browser-verification.md)で`npm run test:e2e -- e2e/chdropdown.spec.ts --grep 状態一覧`を実行し、
 375px / 1280pxの同期・通知・キーボード・必須・無効・折返しを確認します。
 状態一覧は開発用Viteの`/e2e/chdropdown.html`からのみ描画し、本番ルートには含めません。
+
+## CHCheckbox（チェック欄）
+
+`src/components/CHCheckbox.tsx`はMUIの外観と標準inputの操作を持つ共通チェック欄です。
+CHCheckboxはdefault import、CHCheckboxPropsはnamed type importします。
+
+```tsx
+import { useState } from 'react';
+import CHCheckbox, { type CHCheckboxProps } from './src/components/CHCheckbox';
+
+const [checked, setChecked] = useState(false);
+const attributes: CHCheckboxProps = { checked, onChange: setChecked, label: '選択' };
+<CHCheckbox {...attributes} />
+<CHCheckbox defaultChecked label="初期選択" onChange={value => console.log(value)} />
+<CHCheckbox aria-label="タスクを削除" checked={false} onChange={() => removeTask()} />
+```
+
+| Props | 契約・適用先 |
+| --- | --- |
+| checked / onChange | 制御型。boolean / (checked: boolean) => voidを両方指定 |
+| defaultChecked / onChange | 非制御型。初期値は省略時false。通知先は任意 |
+| label | ReactNode。生成または指定したinputのIDへ関連付け |
+| disabled / required | 標準inputの無効・必須検証を反映 |
+| size | small / medium。既定medium |
+| id / name / value / aria-label / aria-describedby | 実inputへ適用 |
+| className / style | 外側のspanへ適用 |
+| onClick / onFocus / onBlur / onKeyDown等 | 実inputの標準イベント。currentTargetはHTMLInputElement |
+
+選択色はThemeのprimaryに統一し、colorは公開しません。MUIのsx / slotProps / inputPropsも公開しません。
+checkedとdefaultCheckedは同時指定できません。制御型では親の値更新に追従し、操作時だけbooleanを通知します。
+非制御型のdefaultCheckedは初期値だけに使い、変更後のdefaultCheckedに現在値を再同期しません。
+実行中に制御型と非制御型を切り替えません。ラベルなしの操作にはaria-labelを付けます。
+旧`components/checkbox.tsx`のdefaultChecked再同期が必要な画面は、CHRON-210で親のchecked管理へ移行します。
+
+`node --test tests/chcheckbox.test.ts`で静的表示、`npx tsc -p tsconfig.app.json --noEmit`で公開型を検証します。
+[専用ブラウザ環境](../docs/browser-verification.md)で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep 状態一覧`を実行し、
+375px / 1280pxの状態管理・通知・Tab/Space・必須・無効・ARIA・折返し・サイズ・Theme色を確認します。
+状態一覧は開発用Viteの`/e2e/chcheckbox.html`からのみ描画し、本番ルートには含めません。
+
+代表画面の`TimeBlockTasks`では、タスク削除選択に`checked={false}`、`disabled={busy}`、
+`aria-label={task.title + "を削除"}`を渡し、onChangeから既存の非同期削除を呼び出します。
+チェックは完了状態ではなく削除操作の入口です。保存成功後だけ対象行を除去し、待機中は操作を禁止、失敗時は行とエラーを表示して再試行できます。
+置換済みはこの1箇所だけです。残り4箇所と旧`components/checkbox.tsx`の移行はCHRON-210で対応します。
+
+専用環境で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep TimeBlocking`を実行すると、
+375px / 1280pxのSpace操作・ARIA・行の配置、実API削除と再読込・取得APIによる永続化、
+DELETE待機中の未選択表示・操作禁止・重複抑止、500後のエラー表示・再試行を確認できます。
+状態一覧も含める場合は`npm run test:e2e -- e2e/chcheckbox.spec.ts`を実行します。

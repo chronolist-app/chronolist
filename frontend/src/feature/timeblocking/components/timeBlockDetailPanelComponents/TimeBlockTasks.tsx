@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type FC } from "react";
-import { Alert, Box, Checkbox, Divider, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Stack } from "@mui/material";
+import { Alert, Box, Divider, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Stack } from "@mui/material";
+import CHCheckbox from "@/components/CHCheckbox";
 import AddIcon from "@mui/icons-material/Add";
 import type { TimeBlockTask } from "../../types/blockSourceTypes";
 import EditableText from "@/components/EditableText";
@@ -46,10 +47,10 @@ const TimeBlockTasks: FC<TasksProps> = ({ tasks, blockId, setTasks }) => {
             <List aria-busy={busy}>
                 {tasks.map(task => (
                     <ListItem key={task.id}>
-                        <Checkbox
+                        <CHCheckbox
                             checked={false}
                             disabled={busy}
-                            inputProps={{ "aria-label": task.title + "を削除" }}
+                            aria-label={task.title + "を削除"}
                             onChange={() => { void operations.run({ kind: "delete", task }); }}
                         />
                         <Box sx={{ pointerEvents: busy ? "none" : "auto", opacity: busy ? 0.6 : 1 }}>
