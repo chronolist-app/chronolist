@@ -391,10 +391,10 @@ FullCalendarが生成する日付・月見出し・ボタン等のDOM、およ�
 
 ToDoのヘッダー・タイトル・優先度・期日・詳細の独立ラベル・モーダル文言はCHTypographyのspan / inheritで親の書式を継承します。
 PriorityDisplayTextとDueDisplayText自身が文字表示を担当し、呼出し側で二重に包みません。
-既存のdiv構造・セル幅・flex配置・完了行の取り消し線を保ち、期日なしの空の日時divも維持します。
-`#todolist-page`の`font-size: clamp(20px, 1.2vw, 40px)`は、表示だけでなくネイティブ日付・時刻入力の文字にも必要なため残します。
-selectは既存Bootstrapの16pxを保ちます。`.todolabel-*`の幅と`.selected-label`の背景色もレイアウト・選択表示に必要なため残します。
-375pxでの既存の左右配置と横スクロールは変更しません。
+一覧はMUI Tableでヘッダーと本文の列幅を共有し、内容に応じた列幅と完了行の取り消し線を使います。期日なしの空の日時divも維持します。
+`#todolist-page`の`fontSize: "clamp(20px, 1.2vw, 40px)"`はMUIのsxで指定し、表のセルとネイティブ日付・時刻入力へ継承します。
+selectは既存Bootstrapの16pxを保ちます。行の選択表示はTableRowのselectedとMUI標準の背景色を使い、旧列幅CSSと`.selected-label`への依存は削除しています。
+一覧と詳細は左右に配置し、一覧のスクロールはTableContainer内に収めます。表示・操作の確認対象はPCで、375px・モバイルは対象外です。
 
 Login/Signupのh1やSignupエラー・削除確認のpは外側を保ち、内側をspan / inheritにしてBootstrapの見出しサイズ・段落余白を維持します。
 ログインエラーのrole=alertとred、ログアウト通知のblueを保ち、既存になかった通知roleやlabel関連付けは追加しません。
