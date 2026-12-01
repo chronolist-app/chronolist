@@ -1,5 +1,3 @@
-import classNames from "classnames"
-
 import Title from "./task-detail-display-components/title"
 import IsCompleted from "./task-detail-display-components/is-completed"
 import Priority from "./task-detail-display-components/priority"
@@ -9,14 +7,9 @@ import { Stack } from "@mui/material"
 
 
 const TASK_DETAIL_DISPLAY_ID = "task-detail-display"
-const TASK_DETAIL_DISPLAY_CLASS_NAMES = classNames(
-    "flex-fill", "border", "border-dark",
-    "d-flex", "flex-column", "align-items-center", "align-items-stretch",
-)
-
 const TaskDetailDisplay = () => {
     return (
-        <div id={TASK_DETAIL_DISPLAY_ID} className={TASK_DETAIL_DISPLAY_CLASS_NAMES}>
+        <Stack id={TASK_DETAIL_DISPLAY_ID} sx={{ flex: 1, minHeight: 0, minWidth: 0, border: 1, borderColor: "text.primary", overflow: "auto", "& > *": { flexShrink: 0 } }}>
             <Title />
             <Stack direction={"row"} justifyContent={"space-evenly"} sx={{ padding: 1 }}>
               <IsCompleted />
@@ -24,7 +17,7 @@ const TaskDetailDisplay = () => {
             </Stack>
             <Due />
             <Memo />
-        </div>
+        </Stack>
     )
 }
 

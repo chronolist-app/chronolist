@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import classNames from "classnames";
+import { Stack } from "@mui/material";
 import CHTypography from "@/components/CHTypography";
 
 import type { DueDisplayTextProps } from "@/feature/todolist/types/props";
@@ -14,11 +14,11 @@ const DueDisplayText: FC<DueDisplayTextProps> = ({
     dueTime,
 }) => {
     return (
-        <div className={classNames("d-flex", "flex-column", "align-items-center")}>
+        <Stack alignItems="center">
             {dueKind === "NONE" && <CHTypography as="span" variant="inherit">--:--</CHTypography>}
             <div>{dueDate && <CHTypography as="span" variant="inherit">{dueDate}</CHTypography>}</div>
             <div>{dueTime && <CHTypography as="span" variant="inherit">{dueTime}</CHTypography>}</div>
-        </div>
+        </Stack>
     );
 };
 

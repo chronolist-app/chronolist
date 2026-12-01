@@ -498,3 +498,17 @@ checkedとdefaultCheckedは同時指定できません。制御型では親の�
 375px / 1280pxのSpace操作・ARIA・行の配置、実API削除と再読込・取得APIによる永続化、
 DELETE待機中の未選択表示・操作禁止・重複抑止、500後のエラー表示・再試行を確認できます。
 状態一覧も含める場合は`npm run test:e2e -- e2e/chcheckbox.spec.ts`を実行します。
+
+### ToDo一覧の表とスクロール
+
+ToDo一覧はMUIの`TableContainer` / `Table stickyHeader` / `TableHead` / `TableBody`で構成し、
+固定4列の見出しは`ToDoTable`内、各タスクの行は`ToDoRow`で定義します。
+列幅は内容に応じて決まり、タイトルは残りの幅で折り返します。
+一覧の操作ボタンを残して画面の残り高さを表に割り当て、表の内部をスクロールします。
+ヘッダーは上端に固定され、必要な横スクロールも表のコンテナ内に収まります。
+右側の詳細は一覧と独立してスクロールできます。
+
+今回の配置確認はPC（1280px幅、720px・1000px高さ）を対象とします。
+`npm run test:e2e -- e2e/chcheckbox-migration.spec.ts`で一覧・詳細の完了同期と固定ヘッダーの実スクロールを、
+`npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'ToDo.*1280px'`で文字表示と登録・削除の連携を確認できます。
+既存の375pxテスト定義は維持していますが、今回の配置保証には含みません。
