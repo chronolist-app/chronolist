@@ -184,7 +184,7 @@ test.describe('ToDo', () => {
             const row = (title: string) => page.locator('.todolabel').filter({ hasText: title });
             await expect(row(tasks[0].title)).toBeVisible();
             const samples: Record<string, Awaited<ReturnType<typeof typographySnapshot>>> = {};
-            samples.headers = await typographySnapshot(page.locator('.todotable > div:first-child > div'));
+            samples.headers = await typographySnapshot(page.getByRole('columnheader'));
             await expect(page.locator('#todolist-page')).toHaveCSS('font-size', '20px');
             samples.layout = (await typographySnapshot(page.locator('#todolist-page'))).map(item => ({ ...item, text: '' }));
             for (const [index, task] of tasks.entries()) {

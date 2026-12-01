@@ -11,7 +11,7 @@ import useModal from "@/hooks/use-modal";
 import CalendarEvent from "../entity/calendarEvent";
 import { fromInclusiveAllDayRange, fromTimedRange } from "../entity/allDayRange";
 import { prevDate } from "@/utils/date";
-import CheckBox from "@/components/checkbox";
+import CHCheckbox from "@/components/CHCheckbox";
 import registerEvent from "../api/register";
 import CalendarEventsContext from "../components/contexts/calendar-events-context";
 import SelectedCalendarEventContext from "../components/contexts/selected-event";
@@ -127,9 +127,9 @@ const useRegisterEventModal = () => {
                 error={errorMessages.title !== null}
             />
             <Stack direction={"column"} alignItems={"end"} spacing={1}>
-                <Stack direction={"row"}>
+                <Stack direction={"row"} alignItems={"center"}>
                     <CHTypography>終日</CHTypography>
-                    <CheckBox defaultChecked={values.kind === "ALL_DAY"} onChange={handleChangeKind} />
+                    <CHCheckbox checked={values.kind === "ALL_DAY"} onChange={handleChangeKind} aria-label="終日" />
                 </Stack>
                 <Stack direction={"column"} spacing={1} alignItems={"center"}>
                     <StartDateTimeField />

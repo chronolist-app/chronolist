@@ -1,26 +1,21 @@
 import { type FC, useContext, useCallback } from "react";
-import classNames from "classnames";
+import { TableCell, TableRow } from "@mui/material";
 import CHTypography from "@/components/CHTypography";
 
-import type { ToDoLabelProps } from "@/feature/todolist/types/props";
+import type { ToDoRowProps } from "@/feature/todolist/types/props";
 import { ToDoLabelCellClassName } from "@/feature/todolist/statics/todolabel-statics";
-import CheckBox from "@/components/checkbox";
+import CHCheckbox from "@/components/CHCheckbox";
 import PriorityDisplayText from "./priority-display-text";
 import { updateStatus } from "@/feature/todolist/api/update-api";
 import DueDisplayText from "./due-display-text";
 import { SelectedToDoTaskContext } from "../selected-todotask-context";
 import AllToDoTasksContext from "../all-todotasks-context";
 
-import "@/feature/todolist/assets/todolabel.css";
-
-
-const ToDoLabelClassName = "todolabel";
-
 /**
  * ToDoリストの1行を表示するコンポーネント。
  * チェックボックス操作で完了状態を切り替える。
  */
-const ToDoLabel: FC<ToDoLabelProps> = ({ toDoTask }) => {
+const ToDoRow: FC<ToDoRowProps> = ({ toDoTask }) => {
     const { updateTask } = useContext(AllToDoTasksContext);
 
     /**
@@ -35,36 +30,37 @@ const ToDoLabel: FC<ToDoLabelProps> = ({ toDoTask }) => {
     const { id: selectedTaskId, set } = useContext(SelectedToDoTaskContext);
 
     /**
-     * このラベルがクリックされた際に, 選択中のタスクをこのラベルが持つタスクに更新する。
+     * 行がクリックされた際に選択中のタスクを更新する。
      */
     const handleLabelClick = useCallback(() => {
         if (!set) throw new Error("[chronolist]function 'set' is undefined.");
         set(toDoTask.id);
-    }, []);
+    }, [set, toDoTask.id]);
 
     return (
-        <div className={classNames(ToDoLabelClassName, (toDoTask.id === selectedTaskId) && "selected-label", "d-flex")} onClick={ handleLabelClick }>
-            <div className={classNames(ToDoLabelCellClassName.checkbox, "p-2", "border")}>
-                <CheckBox
-                    defaultChecked={toDoTask.isCompleted}
+        <TableRow className="todolabel" selected={toDoTask.id === selectedTaskId} aria-selected={toDoTask.id === selectedTaskId} onClick={handleLabelClick}>
+            <TableCell className={ToDoLabelCellClassName.checkbox} align="center">
+                <CHCheckbox
+                    checked={toDoTask.isCompleted}
                     onChange={handleCheckboxChange}
+                    aria-label={`${toDoTask.title}の完了`}
                 />
-            </div>
-            <div className={classNames(ToDoLabelCellClassName.title, toDoTask.isCompleted && "text-decoration-line-through", "p-2", "border")}>
+            </TableCell>
+            <TableCell className={ToDoLabelCellClassName.title} sx={{ overflowWrap: "anywhere", textDecoration: toDoTask.isCompleted ? "line-through" : "none" }}>
                 <CHTypography as="span" variant="inherit">{toDoTask.title}</CHTypography>
-            </div>
-            <div className={classNames(ToDoLabelCellClassName.priority, toDoTask.isCompleted && "text-decoration-line-through", "p-2", "border")}>
+            </TableCell>
+            <TableCell className={ToDoLabelCellClassName.priority} sx={{ textDecoration: toDoTask.isCompleted ? "line-through" : "none" }}>
                 <PriorityDisplayText priority={toDoTask.priority} />
-            </div>
-            <div className={classNames(ToDoLabelCellClassName.due, toDoTask.isCompleted && "text-decoration-line-through", "p-2", "border")}>
+            </TableCell>
+            <TableCell className={ToDoLabelCellClassName.due} sx={{ textDecoration: toDoTask.isCompleted ? "line-through" : "none" }}>
                 <DueDisplayText
                     dueKind={toDoTask.dueKind}
                     dueDate={toDoTask.dueDate?.toDisplayString() || null}
                     dueTime={toDoTask.dueTime?.toString() || null}
                 />
-            </div>
-        </div>
+            </TableCell>
+        </TableRow>
     );
 };
 
-export default ToDoLabel;
+export default ToDoRow;

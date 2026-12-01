@@ -9,12 +9,10 @@ import useFetch from "@/utils/fetch";
 import type { GetAllApi } from "@/types/todolist/api";
 import toToDoTask from "@/api/mapper/toDoListMapper";
 import { updateTask as updateTaskApi } from "./api/update-api";
-import classNames from "classnames";
+import { Box, Stack } from "@mui/material";
 import Buttons from "./components/buttons";
 import RegisterModal from "./components/modals/register-modal";
 import DeleteModal from "./components/modals/delete-modal";
-
-import "@/feature/todolist/assets/todolist-page.css";
 
 
 const TODOLIST_PAGE_ID = "todolist-page";
@@ -46,13 +44,13 @@ const ToDoListPage = () => {
     return (
         <SelectedToDoTaskContext value={{ id: selectedTaskId, set: setSelectedTaskId }}>
             <AllToDoTasksContext value={{ tasks: allTasks, setTasks: setAllTasks, updateTask}}>
-                <div id={TODOLIST_PAGE_ID} className={classNames("flex-fill", "d-flex", "p-2", "align-items-stretch")}>
-                    <div className={classNames("flex-fill", "d-flex", "flex-column", "p-2", "border", "border-dark",)}>
-                        <Buttons onRegisterButtonClicked={() => {setShowRegisterModal(true);}} onDeleteButtonClicked={() => {setShowDeleteModal(true)}}/>
+                <Stack id={TODOLIST_PAGE_ID} direction="row" sx={{ flex: 1, minHeight: 0, minWidth: 0, p: 1, fontSize: "clamp(20px, 1.2vw, 40px)" }}>
+                    <Stack sx={{ flex: 1, minHeight: 0, minWidth: 0, p: 1, border: 1, borderColor: "text.primary", gap: 1 }}>
+                        <Box sx={{ flexShrink: 0 }}><Buttons onRegisterButtonClicked={() => {setShowRegisterModal(true);}} onDeleteButtonClicked={() => {setShowDeleteModal(true)}}/></Box>
                         <ToDoTable />
-                    </div>
+                    </Stack>
                     <TaskDetailDisplay />
-                </div>
+                </Stack>
                 <RegisterModal show={showRegisterModal} setShow={setShowRegisterModal} />
                 <DeleteModal show={showDeleteModal} setShow={setShowDeleteModal} />
             </AllToDoTasksContext>

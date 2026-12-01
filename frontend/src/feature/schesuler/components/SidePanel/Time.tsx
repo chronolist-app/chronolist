@@ -3,7 +3,7 @@ import { Stack } from "@mui/material";
 import CHTypography from "@/components/CHTypography";
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 
-import CheckBox from "@/components/checkbox";
+import CHCheckbox from "@/components/CHCheckbox";
 import EditableDateText from "@/components/EditableDateText";
 import EditableTimeText from "@/components/EditableTimeText";
 import type { ScheduleKind } from "../../types/statics"
@@ -56,9 +56,9 @@ const Time: FC<TimeProps> = ({
 const AllDayCheckBox: FC<AllDayCheckBoxProps> = ({kind, onChangeKind}) => {
     return (
         <>
-            <Stack direction={"row"} sx={{justifyContent: "flex-end", width: "100%"}}>
+            <Stack direction={"row"} alignItems={"center"} sx={{justifyContent: "flex-end", width: "100%"}}>
                 <CHTypography>終日</CHTypography>
-                <CheckBox defaultChecked={kind === "ALL_DAY"} onChange={(checked) => onChangeKind(checked ? "ALL_DAY" : "DATED")} />
+                <CHCheckbox checked={kind === "ALL_DAY"} onChange={(checked) => onChangeKind(checked ? "ALL_DAY" : "DATED")} aria-label="終日" />
             </Stack>
         </>
     );

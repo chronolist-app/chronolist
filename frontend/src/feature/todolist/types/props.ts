@@ -2,9 +2,9 @@ import type { DueKind } from "@/feature/todolist/types/statics";
 import type { ToDoTask } from "@/feature/todolist/types/todotask";
 
 /**
- * ToDoラベルコンポーネントに渡されるタスク情報のプロパティ型。
+ * ToDo行コンポーネントに渡されるタスク情報のプロパティ型。
  */
-export type ToDoLabelProps = {
+export type ToDoRowProps = {
     toDoTask: ToDoTask;
 };
 

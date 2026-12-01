@@ -391,10 +391,10 @@ FullCalendarが生成する日付・月見出し・ボタン等のDOM、およ�
 
 ToDoのヘッダー・タイトル・優先度・期日・詳細の独立ラベル・モーダル文言はCHTypographyのspan / inheritで親の書式を継承します。
 PriorityDisplayTextとDueDisplayText自身が文字表示を担当し、呼出し側で二重に包みません。
-既存のdiv構造・セル幅・flex配置・完了行の取り消し線を保ち、期日なしの空の日時divも維持します。
-`#todolist-page`の`font-size: clamp(20px, 1.2vw, 40px)`は、表示だけでなくネイティブ日付・時刻入力の文字にも必要なため残します。
-selectは既存Bootstrapの16pxを保ちます。`.todolabel-*`の幅と`.selected-label`の背景色もレイアウト・選択表示に必要なため残します。
-375pxでの既存の左右配置と横スクロールは変更しません。
+一覧はMUI Tableでヘッダーと本文の列幅を共有し、内容に応じた列幅と完了行の取り消し線を使います。期日なしの空の日時divも維持します。
+`#todolist-page`の`fontSize: "clamp(20px, 1.2vw, 40px)"`はMUIのsxで指定し、表のセルとネイティブ日付・時刻入力へ継承します。
+selectは既存Bootstrapの16pxを保ちます。行の選択表示はTableRowのselectedとMUI標準の背景色を使い、旧列幅CSSと`.selected-label`への依存は削除しています。
+一覧と詳細は左右に配置し、一覧のスクロールはTableContainer内に収めます。表示・操作の確認対象はPCで、375px・モバイルは対象外です。
 
 Login/Signupのh1やSignupエラー・削除確認のpは外側を保ち、内側をspan / inheritにしてBootstrapの見出しサイズ・段落余白を維持します。
 ログインエラーのrole=alertとred、ログアウト通知のblueを保ち、既存になかった通知roleやlabel関連付けは追加しません。
@@ -482,7 +482,8 @@ const attributes: CHCheckboxProps = { checked, onChange: setChecked, label: '選
 checkedとdefaultCheckedは同時指定できません。制御型では親の値更新に追従し、操作時だけbooleanを通知します。
 非制御型のdefaultCheckedは初期値だけに使い、変更後のdefaultCheckedに現在値を再同期しません。
 実行中に制御型と非制御型を切り替えません。ラベルなしの操作にはaria-labelを付けます。
-旧`components/checkbox.tsx`のdefaultChecked再同期が必要な画面は、CHRON-210で親のchecked管理へ移行します。
+ToDo一覧・詳細とScheduler作成モーダル・SidePanelの4箇所は、親の値をcheckedへ渡して選択状態を同期します。
+旧`components/checkbox.tsx`は削除済みです。
 
 `node --test tests/chcheckbox.test.ts`で静的表示、`npx tsc -p tsconfig.app.json --noEmit`で公開型を検証します。
 [専用ブラウザ環境](../docs/browser-verification.md)で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep 状態一覧`を実行し、
@@ -492,9 +493,27 @@ checkedとdefaultCheckedは同時指定できません。制御型では親の�
 代表画面の`TimeBlockTasks`では、タスク削除選択に`checked={false}`、`disabled={busy}`、
 `aria-label={task.title + "を削除"}`を渡し、onChangeから既存の非同期削除を呼び出します。
 チェックは完了状態ではなく削除操作の入口です。保存成功後だけ対象行を除去し、待機中は操作を禁止、失敗時は行とエラーを表示して再試行できます。
-置換済みはこの1箇所だけです。残り4箇所と旧`components/checkbox.tsx`の移行はCHRON-210で対応します。
+この代表画面に加え、CHRON-210で上記4箇所の移行を完了しています。
 
 専用環境で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep TimeBlocking`を実行すると、
 375px / 1280pxのSpace操作・ARIA・行の配置、実API削除と再読込・取得APIによる永続化、
 DELETE待機中の未選択表示・操作禁止・重複抑止、500後のエラー表示・再試行を確認できます。
 状態一覧も含める場合は`npm run test:e2e -- e2e/chcheckbox.spec.ts`を実行します。
+
+### ToDo一覧の表とスクロール
+
+ToDo一覧はMUIの`TableContainer` / `Table stickyHeader` / `TableHead` / `TableBody`で構成し、
+固定4列の見出しは`ToDoTable`内、各タスクの行は`ToDoRow`で定義します。
+列幅は内容に応じて決まり、タイトルは残りの幅で折り返します。
+一覧の操作ボタンを残して画面の残り高さを表に割り当て、表の内部をスクロールします。
+ヘッダーは上端に固定され、必要な横スクロールも表のコンテナ内に収まります。
+右側の詳細は一覧と独立してスクロールできます。
+
+今回の配置確認はPC（1280px幅、720px・1000px高さ）を対象とします。
+`npm run test:e2e -- e2e/chcheckbox-migration.spec.ts`で一覧・詳細の完了同期と固定ヘッダーの実スクロールを、
+`npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'ToDo.*1280px'`で文字表示と登録・削除の連携を確認できます。
+既存の375pxテスト定義は維持していますが、今回の配置保証には含みません。
+
+Schedulerの通常・終日切替、作成・再読込、選択予定とのチェック同期、SidePanel編集・保存は、
+`npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'Scheduler.*1280px'`で確認できます。
+終日チェックのアクセシブル名は「終日」で、Tabで移動しSpaceで切り替えられます。
