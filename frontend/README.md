@@ -546,3 +546,11 @@ Dateはローカル年月日として読み、元のオブジェクトを変更�
 入力UIは単一のinputではなくgroup内の複数のspinbuttonで構成される。`aria-invalid`とラベル・補助文の関連付けはgroupに付く。DOMイベント型を公開せず、値だけをonChangeで受け取る。id未指定時は部品内で生成する。
 
 型契約は`tests/types/chdatepicker.type-test.tsx`をbuildで検査する。開発Vite専用の`/e2e/chdatepicker.html`はProviderを外側に置かない状態一覧。専用環境の起動は[ブラウザ検証手順](../docs/browser-verification.md)に従い、`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep 状態一覧`で値・状態・375px/1280pxの配置・desktop/mobileの主要操作を検証する。通常の検証は`npm run lint`、`npm test`、`npm run build`。
+
+### Scheduler終日開始日の代表導入
+
+予定作成モーダルでは終日の開始日だけをCHDatePickerで描画する。フォームのstateは既存の`Dayjs | null`を保ち、この境界で`Date | null`へ変換し、通知値をDayjsへ戻す。不正値はInvalid Dateのまま保持し、空値・不正値とも既存validateで送信を抑止する。ラベルは`Start Date`、開始日エラーはhelperText/errorへ渡し、訂正時は開始日のエラーだけを解除する。
+
+終了日と通常日時は従来のPicker、SchedulerのLocalizationProviderを利用する。画面の終日終了日は当日を含む。保存時の`fromInclusiveAllDayRange`が翌日午前0時のexclusive endへ変換し、同日1月15日は`startDate=2026-01-15/endDate=2026-01-16`、15〜17日は`endDate=2026-01-18`となる。共通部品はこの保存変換を担当しない。
+
+専用環境で`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep Scheduler`を実行すると、1280pxの連続入力・空/不正からの訂正・送信抑止、通常/終日切替、実API保存と再読込後の期間、375px/1280pxの既存欄との配置・Tab移動・カレンダー選択とフォーカス復帰を検証する。対象月へカレンダーを移動し、ホストの今日の日付には依存しない。範囲計算の境界例は`npm test`に含まれる`tests/scheduler-all-day-range.test.ts`で確認する。

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, requestFromBrowser } from './fixtures';
 import { isViteDevelopmentResponse } from './vite-environment';
 import type { Locator } from '@playwright/test';
 
@@ -144,4 +144,168 @@ test.describe('状態一覧', () => {
         expect(box.x + box.width).toBeLessThanOrEqual(375);
         await context.close();
     });
+});
+
+test.describe('Scheduler', () => {
+    test.setTimeout(180_000);
+    test.beforeEach(async ({ page, account }) => {
+        void account;
+        await page.setViewportSize({ width: 1280, height: 1000 });
+        await page.goto('/scheduler');
+        // ホストの今日に依存せずFullCalendarを対象月へ移動する。
+        while (!(await page.locator('.fc-daygrid-day[data-date="2026-01-15"]').count())) {
+            const visibleDate = await page.locator('.fc-daygrid-day').nth(15).getAttribute('data-date');
+            const targetIsPast = visibleDate! > '2026-01-15';
+            await page.locator(targetIsPast ? '.fc-prev-button' : '.fc-next-button').click();
+        }
+        const day = (await page.locator('.fc-daygrid-day[data-date="2026-01-15"] .fc-daygrid-day-frame').boundingBox())!;
+        const x = day.x + day.width / 2, y = day.y + day.height / 2;
+        await page.mouse.move(x, y);
+        for (const clickCount of [1, 2]) {
+            await page.mouse.down({ clickCount });
+            await page.mouse.move(x + clickCount, y);
+            await page.mouse.up({ clickCount });
+            await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+        }
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.getByRole('textbox', { name: 'Title', exact: true }).fill('日付入力検証');
+    });
+
+    test('連続入力・空と不正の送信抑止・訂正', async ({ page }) => {
+        const modal = page.getByRole('dialog');
+        const start = modal.getByRole('group', { name: 'Start Date', exact: true });
+        const day = start.getByRole('spinbutton', { name: 'Day', exact: true });
+        await day.click();
+        await day.press('1');
+        await expect(day).toBeFocused();
+        await expect(day).toHaveText('01');
+        await day.press('5');
+        await expect(day).toHaveText('15');
+        let posts = 0;
+        page.on('request', request => { if (request.url().endsWith('/api/scheduler/register') && request.method() === 'POST') posts++; });
+        for (const invalid of ['empty', 'invalid']) {
+            if (invalid === 'empty') { await day.click(); await day.press('Backspace'); }
+            else await enterDate(start, '02/31/2026');
+            await modal.getByRole('button', { name: 'Create', exact: true }).click();
+            await expect(start).toHaveAttribute('aria-invalid', 'true');
+            const helper = modal.getByText('開始日時を入力してください', { exact: true });
+            await expect(helper).toBeVisible();
+            expect((await start.getAttribute('aria-describedby'))?.split(' ')).toContain(await helper.getAttribute('id'));
+            expect(posts).toBe(0);
+            await enterDate(start, '01/15/2026');
+            await expect(start).toHaveAttribute('aria-invalid', 'false');
+            await expect(helper).toHaveCount(0);
+        }
+    });
+    for (const width of [375, 1280]) {
+        test.describe(`${width}pxの操作`, () => {
+            test.use({ hasTouch: width === 375, isMobile: width === 375 });
+            test(`配置・日付選択・フォーカス復帰 (${width}px)`, async ({ page }) => {
+                await page.setViewportSize({ width, height: 1000 });
+                const modal = page.getByRole('dialog');
+                const start = modal.getByRole('group', { name: 'Start Date', exact: true });
+                const end = modal.getByRole('group', { name: 'End Date', exact: true });
+                const a = (await start.boundingBox())!, b = (await end.boundingBox())!;
+                expect(Math.abs(a.x - b.x)).toBeLessThan(1);
+                expect(Math.abs(a.width - b.width)).toBeLessThan(1);
+                expect(Math.abs(a.height - b.height)).toBeLessThan(1);
+                expect(await start.evaluate(e => getComputedStyle(e).fontSize)).toBe(await end.evaluate(e => getComputedStyle(e).fontSize));
+                const arrow = (await modal.locator('[data-testid="ArrowDownwardIcon"]').boundingBox())!;
+                expect(arrow.y).toBeGreaterThanOrEqual(a.y + a.height + 7);
+                expect(b.y).toBeGreaterThanOrEqual(arrow.y + arrow.height + 7);
+                for (const box of [a, b, arrow, (await modal.getByRole('textbox', { name: 'Title', exact: true }).boundingBox())!]) {
+                    expect(box.x).toBeGreaterThanOrEqual(0);
+                    expect(box.x + box.width).toBeLessThanOrEqual(width);
+                }
+                await start.getByRole('spinbutton', { name: 'Day', exact: true }).click();
+                await page.keyboard.press('Backspace');
+                await modal.getByRole('button', { name: 'Create', exact: true }).click();
+                const helper = modal.getByText('開始日時を入力してください', { exact: true });
+                const helperBox = (await helper.boundingBox())!;
+                expect(helperBox.x + helperBox.width).toBeLessThanOrEqual(width);
+                expect(await helper.evaluate(e => e.scrollWidth <= e.clientWidth)).toBeTruthy();
+                await enterDate(start, '01/15/2026');
+                await start.getByRole('spinbutton').first().focus();
+                await page.keyboard.press('Tab');
+                const open = start.getByRole('button', { name: /Choose date/ });
+                await expect(open).toBeFocused();
+                await open.click();
+                const calendar = page.getByRole('dialog').last();
+                const bounds = (await calendar.boundingBox())!;
+                expect(bounds.x).toBeGreaterThanOrEqual(0);
+                expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+                await calendar.getByRole('gridcell', { name: '14', exact: true }).click();
+                if (width === 375) await calendar.getByRole('button', { name: 'OK', exact: true }).click();
+                await expect(open).toBeFocused();
+                await expect(start.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText('14');
+            });
+        });
+    }
+
+    for (const endDay of ['15', '17']) {
+        test(`実API保存と再読込 (1月15日〜${endDay}日)`, async ({ page, environment }) => {
+            const modal = page.getByRole('dialog');
+            const title = `終日15-${endDay}`;
+            await modal.getByRole('textbox', { name: 'Title', exact: true }).fill(title);
+            const start = modal.getByRole('group', { name: 'Start Date', exact: true });
+            await enterDate(start, '01/15/2026');
+            // 未移行の終了日は既存のカレンダー選択で準備する。
+            await modal.getByRole('group', { name: 'End Date', exact: true }).getByRole('button', { name: /Choose date/ }).click();
+            await page.getByRole('dialog').last().getByRole('gridcell', { name: endDay, exact: true }).click();
+            const saved = page.waitForResponse(r => r.url().endsWith('/api/scheduler/register') && r.request().method() === 'POST');
+            await modal.getByRole('button', { name: 'Create', exact: true }).click();
+            const response = await saved;
+            expect(response.ok()).toBeTruthy();
+            const exclusiveEnd = `2026-01-${Number(endDay) + 1}`;
+            expect(response.request().postDataJSON()).toEqual(expect.objectContaining({ kind: 'ALL_DAY', startDate: '2026-01-15', endDate: exclusiveEnd, startAt: null, endAt: null }));
+            await page.reload();
+            while (!(await page.locator('.fc-daygrid-day[data-date="2026-01-15"]').count())) {
+                const date = await page.locator('.fc-daygrid-day').nth(15).getAttribute('data-date');
+                await page.locator(date! > '2026-01-15' ? '.fc-prev-button' : '.fc-next-button').click();
+            }
+            const event = page.locator('.fc-event').filter({ hasText: title }).first();
+            await expect(event).toBeVisible();
+            const loaded = await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/getEvents/2026-01-01/2026-01-31');
+            expect(loaded.ok).toBeTruthy();
+            expect(loaded.body).toEqual(expect.arrayContaining([expect.objectContaining({ title, kind: 'ALL_DAY', startDate: '2026-01-15', endDate: exclusiveEnd })]));
+            await event.click();
+            await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+            const formatted = await page.evaluate(d => new Date(d).toLocaleDateString(), '2026-01-15T00:00:00');
+            await expect(page.getByText(formatted, { exact: true }).first()).toBeVisible();
+            const endFormatted = await page.evaluate(d => new Date(d).toLocaleDateString(), `2026-01-${endDay}T00:00:00`);
+            await expect(page.getByText(endFormatted, { exact: true }).last()).toBeVisible();
+        });
+    }
+
+    test('通常から終日への往復で暦日と翌日境界を維持する', async ({ page }) => {
+        const modal = page.getByRole('dialog');
+        const check = modal.getByRole('checkbox');
+        await check.uncheck();
+        for (const [label, hour] of [['Start Date & Time', '9'], ['End Date & Time', '5']]) {
+            const field = modal.getByRole('group', { name: label, exact: true });
+            if (label.startsWith('End')) {
+                const day = field.getByRole('spinbutton', { name: 'Day', exact: true });
+                await day.click(); await day.press('ArrowDown');
+            }
+            const hours = field.getByRole('spinbutton', { name: 'Hours', exact: true });
+            await hours.click(); await hours.press(hour);
+            const period = field.getByRole('spinbutton', { name: 'Meridiem', exact: true });
+            await period.click(); await period.press(label.startsWith('Start') ? 'a' : 'p');
+            await expect(field.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText('15');
+            await expect(hours).toHaveText(label.startsWith('Start') ? '09' : '05');
+            await expect(field.getByRole('spinbutton', { name: 'Minutes', exact: true })).toHaveText('00');
+            await expect(period).toHaveText(label.startsWith('Start') ? 'AM' : 'PM');
+        }
+        await check.check();
+        for (const label of ['Start Date', 'End Date']) await expect(modal.getByRole('group', { name: label, exact: true }).getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText('15');
+        await check.uncheck();
+        for (const [label, day] of [['Start Date & Time', '15'], ['End Date & Time', '16']]) {
+            const field = modal.getByRole('group', { name: label, exact: true });
+            await expect(field.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText(day);
+            await expect(field.getByRole('spinbutton', { name: 'Hours', exact: true })).toHaveText('12');
+            await expect(field.getByRole('spinbutton', { name: 'Minutes', exact: true })).toHaveText('00');
+            await expect(field.getByRole('spinbutton', { name: 'Meridiem', exact: true })).toHaveText('AM');
+        }
+    });
+
 });
