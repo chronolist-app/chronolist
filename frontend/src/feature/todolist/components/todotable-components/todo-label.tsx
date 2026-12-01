@@ -4,7 +4,7 @@ import CHTypography from "@/components/CHTypography";
 
 import type { ToDoLabelProps } from "@/feature/todolist/types/props";
 import { ToDoLabelCellClassName } from "@/feature/todolist/statics/todolabel-statics";
-import CheckBox from "@/components/checkbox";
+import CHCheckbox from "@/components/CHCheckbox";
 import PriorityDisplayText from "./priority-display-text";
 import { updateStatus } from "@/feature/todolist/api/update-api";
 import DueDisplayText from "./due-display-text";
@@ -44,10 +44,11 @@ const ToDoLabel: FC<ToDoLabelProps> = ({ toDoTask }) => {
 
     return (
         <div className={classNames(ToDoLabelClassName, (toDoTask.id === selectedTaskId) && "selected-label", "d-flex")} onClick={ handleLabelClick }>
-            <div className={classNames(ToDoLabelCellClassName.checkbox, "p-2", "border")}>
-                <CheckBox
-                    defaultChecked={toDoTask.isCompleted}
+            <div className={classNames(ToDoLabelCellClassName.checkbox, "d-flex", "align-items-center", "justify-content-center", "border")}>
+                <CHCheckbox
+                    checked={toDoTask.isCompleted}
                     onChange={handleCheckboxChange}
+                    aria-label={`${toDoTask.title}の完了`}
                 />
             </div>
             <div className={classNames(ToDoLabelCellClassName.title, toDoTask.isCompleted && "text-decoration-line-through", "p-2", "border")}>
