@@ -482,7 +482,8 @@ const attributes: CHCheckboxProps = { checked, onChange: setChecked, label: '選
 checkedとdefaultCheckedは同時指定できません。制御型では親の値更新に追従し、操作時だけbooleanを通知します。
 非制御型のdefaultCheckedは初期値だけに使い、変更後のdefaultCheckedに現在値を再同期しません。
 実行中に制御型と非制御型を切り替えません。ラベルなしの操作にはaria-labelを付けます。
-旧`components/checkbox.tsx`のdefaultChecked再同期が必要な画面は、CHRON-210で親のchecked管理へ移行します。
+ToDo一覧・詳細とScheduler作成モーダル・SidePanelの4箇所は、親の値をcheckedへ渡して選択状態を同期します。
+旧`components/checkbox.tsx`は削除済みです。
 
 `node --test tests/chcheckbox.test.ts`で静的表示、`npx tsc -p tsconfig.app.json --noEmit`で公開型を検証します。
 [専用ブラウザ環境](../docs/browser-verification.md)で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep 状態一覧`を実行し、
@@ -492,7 +493,7 @@ checkedとdefaultCheckedは同時指定できません。制御型では親の�
 代表画面の`TimeBlockTasks`では、タスク削除選択に`checked={false}`、`disabled={busy}`、
 `aria-label={task.title + "を削除"}`を渡し、onChangeから既存の非同期削除を呼び出します。
 チェックは完了状態ではなく削除操作の入口です。保存成功後だけ対象行を除去し、待機中は操作を禁止、失敗時は行とエラーを表示して再試行できます。
-置換済みはこの1箇所だけです。残り4箇所と旧`components/checkbox.tsx`の移行はCHRON-210で対応します。
+この代表画面に加え、CHRON-210で上記4箇所の移行を完了しています。
 
 専用環境で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep TimeBlocking`を実行すると、
 375px / 1280pxのSpace操作・ARIA・行の配置、実API削除と再読込・取得APIによる永続化、
@@ -512,3 +513,7 @@ ToDo一覧はMUIの`TableContainer` / `Table stickyHeader` / `TableHead` / `Tabl
 `npm run test:e2e -- e2e/chcheckbox-migration.spec.ts`で一覧・詳細の完了同期と固定ヘッダーの実スクロールを、
 `npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'ToDo.*1280px'`で文字表示と登録・削除の連携を確認できます。
 既存の375pxテスト定義は維持していますが、今回の配置保証には含みません。
+
+Schedulerの通常・終日切替、作成・再読込、選択予定とのチェック同期、SidePanel編集・保存は、
+`npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'Scheduler.*1280px'`で確認できます。
+終日チェックのアクセシブル名は「終日」で、Tabで移動しSpaceで切り替えられます。
