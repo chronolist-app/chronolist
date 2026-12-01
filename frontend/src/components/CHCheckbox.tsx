@@ -26,7 +26,7 @@ const CHCheckbox = ({ checked, defaultChecked, onChange, label, size = "medium",
     const generatedId = useId();
     const inputId = id || generatedId;
     return <Box component="span" className={className} style={style}
-        sx={{ display: "inline-flex", alignItems: "center", minWidth: 0, maxWidth: "100%", verticalAlign: "middle" }}>
+        sx={{ display: "inline-flex", alignItems: "center", flexShrink: 0, minWidth: 0, maxWidth: "100%", verticalAlign: "middle" }}>
         <Checkbox checked={checked} defaultChecked={defaultChecked} disabled={disabled} required={required}
             size={size} color="primary" onChange={event => { if (!disabled) onChange?.(event.target.checked); }}
             slotProps={{ input: { ...inputAttributes, id: inputId } }}

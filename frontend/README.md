@@ -488,3 +488,13 @@ checkedとdefaultCheckedは同時指定できません。制御型では親の�
 [専用ブラウザ環境](../docs/browser-verification.md)で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep 状態一覧`を実行し、
 375px / 1280pxの状態管理・通知・Tab/Space・必須・無効・ARIA・折返し・サイズ・Theme色を確認します。
 状態一覧は開発用Viteの`/e2e/chcheckbox.html`からのみ描画し、本番ルートには含めません。
+
+代表画面の`TimeBlockTasks`では、タスク削除選択に`checked={false}`、`disabled={busy}`、
+`aria-label={task.title + "を削除"}`を渡し、onChangeから既存の非同期削除を呼び出します。
+チェックは完了状態ではなく削除操作の入口です。保存成功後だけ対象行を除去し、待機中は操作を禁止、失敗時は行とエラーを表示して再試行できます。
+置換済みはこの1箇所だけです。残り4箇所と旧`components/checkbox.tsx`の移行はCHRON-210で対応します。
+
+専用環境で`npm run test:e2e -- e2e/chcheckbox.spec.ts --grep TimeBlocking`を実行すると、
+375px / 1280pxのSpace操作・ARIA・行の配置、実API削除と再読込・取得APIによる永続化、
+DELETE待機中の未選択表示・操作禁止・重複抑止、500後のエラー表示・再試行を確認できます。
+状態一覧も含める場合は`npm run test:e2e -- e2e/chcheckbox.spec.ts`を実行します。
