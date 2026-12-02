@@ -1,7 +1,7 @@
 import CHDatePicker, { type CHDatePickerProps } from '../../src/components/CHDatePicker';
 
 const props: CHDatePickerProps = { value: new Date(), onChange: value => { const date: Date | null = value; void date; }, locale: 'ja', dateFormat: 'iso', minDate: new Date(), 'aria-label': '日付', 'aria-describedby': 'description' };
-export const valid = <><CHDatePicker {...props} /><CHDatePicker value={null} onChange={() => {}} locale="en" dateFormat="locale" /></>;
+export const valid = <><CHDatePicker {...props} autoFocus className="date" style={{ width: '100%' }} onEditComplete={value => { const date: Date | null = value; void date; }} /><CHDatePicker value={null} onChange={() => {}} locale="en" dateFormat="locale" /></>;
 // @ts-expect-error 文字列値は公開しない。
 export const stringValue = <CHDatePicker value="2026-01-15" onChange={() => {}} />;
 // @ts-expect-error MUIのスタイルAPIは公開しない。

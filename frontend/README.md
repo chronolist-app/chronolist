@@ -602,6 +602,9 @@ const [date, setDate] = useState<Date | null>(null);
 | Props | 契約 |
 | --- | --- |
 | `value`, `onChange` | 必須。`Date \| null`と同型の値変更コールバック |
+| `autoFocus` | マウント時に最初の編集セクションへフォーカスする |
+| `onEditComplete` | 任意。編集確定時に最新の`Date \| null`を一度通知する |
+| `className`, `style` | 標準ReactのclassName/CSSProperties。ラベルと補助文を含む入力欄のルートへ適用する |
 | `label`, `helperText` | ReactNode。補助文は親の指定を表示する |
 | `error`, `required`, `disabled`, `readOnly` | 状態。外部errorと内部の不正入力を合わせて表示する |
 | `size`, `fullWidth` | small / medium（既定medium）、親幅に合わせる指定 |
@@ -614,6 +617,8 @@ const [date, setDate] = useState<Date | null>(null);
 Dateはローカル年月日として読み、元のオブジェクトを変更しない。通知値はローカル日付の午前0時であり、UTC文字列を経由しない。空はnull、不正な完成日付はInvalid Dateとして通知する。完成済みの欄からセクションを消した場合もnullを通知する。入力途中のセクションはMUIのdraftとして保持する。親は通知された値をvalueへ戻し、保存時はnullと`Number.isNaN(value.getTime())`を検査する。親からのvalue変更だけではonChangeは呼ばれない。
 
 入力UIは単一のinputではなくgroup内の複数のspinbuttonで構成される。`aria-invalid`とラベル・補助文の関連付けはgroupに付く。DOMイベント型を公開せず、値だけをonChangeで受け取る。id未指定時は部品内で生成する。
+
+`onChange`は編集中の値通知、`onEditComplete`は保存判断のための編集確定通知。入力欄とカレンダーの外へフォーカスを移すか、カレンダーを閉じた状態でEnter/Escapeを押すと最新値を一度通知する。Escapeも確定として扱う。キー確定直後のblurでは再通知しない。カレンダーへの移動、内部操作、選択やEscapeで閉じて入力欄へ戻る操作では確定しない。空・不正値もそのまま通知するため、保存可否の検証と保存処理は呼出側で行う。未指定の場合は従来のキー操作を維持する。同じtimestampのDateを親が作り直しても入力途中のセクションを保持する。
 
 型契約は`tests/types/chdatepicker.type-test.tsx`をbuildで検査する。開発Vite専用の`/e2e/chdatepicker.html`はProviderを外側に置かない状態一覧。専用環境の起動は[ブラウザ検証手順](../docs/browser-verification.md)に従い、`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep 状態一覧`で値・状態・375px/1280pxの配置・desktop/mobileの主要操作を検証する。通常の検証は`npm run lint`、`npm test`、`npm run build`。
 

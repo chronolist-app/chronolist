@@ -6,6 +6,7 @@ import CHTextField from '../src/components/CHTextField';
 export const DatePickerStates = () => {
     const [value, setValue] = useState<Date | null>(new Date(2026, 0, 15));
     const [count, setCount] = useState(0);
+    const [completed, setCompleted] = useState<(Date | null)[]>([]);
     const onChange = (date: Date | null) => { setValue(date); setCount(previous => previous + 1); };
     const display = value === null ? '空' : Number.isNaN(value.getTime()) ? '不正' : `${value.getFullYear()}-${value.getMonth() + 1}-${value.getDate()}`;
     return <main style={{ padding: 16, display: 'grid', gap: 24, maxWidth: 760 }}>
@@ -27,5 +28,10 @@ export const DatePickerStates = () => {
         <CHDatePicker label="小サイズ" value={value} onChange={onChange} size="small" fullWidth />
         <CHDatePicker value={null} onChange={onChange} aria-label="ラベルなし" fullWidth />
         <button type="button">最後の操作</button>
+        <CHDatePicker label="編集確定" value={value === null ? null : new Date(value.getTime())} onChange={onChange} autoFocus fullWidth
+            onEditComplete={date => setCompleted(previous => [...previous, date])} />
+        <output aria-label="編集確定回数">{completed.length}</output>
+        <output aria-label="編集確定値">{completed.map(date => date === null ? '空' : Number.isNaN(date.getTime()) ? '不正' : `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`).join(',')}</output>
+        <button type="button">編集確定の次</button>
     </main>;
 };

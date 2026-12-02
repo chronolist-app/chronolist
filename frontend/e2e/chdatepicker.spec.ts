@@ -25,6 +25,58 @@ test.describe('状態一覧', () => {
         expect(response!.ok()).toBeTruthy();
     });
 
+    test('編集確定は最新値を一度通知しカレンダー内部では通知しない', async ({ page }) => {
+        const field = page.getByRole('group', { name: '編集確定', exact: true });
+        const first = field.getByRole('spinbutton').first();
+        const count = page.getByRole('status', { name: '編集確定回数' });
+        const value = page.getByRole('status', { name: '編集確定値' });
+        await expect(first).toBeFocused();
+        await enterDate(field, '01/17/2026');
+        await page.keyboard.press('Enter');
+        await expect(count).toHaveText('1');
+        await expect(value).toHaveText('2026-1-17');
+        await page.getByRole('button', { name: '編集確定の次', exact: true }).focus();
+        await expect(count).toHaveText('1');
+        await first.focus();
+        await page.keyboard.press('Escape');
+        await expect(count).toHaveText('2');
+        await page.getByRole('button', { name: '編集確定の次', exact: true }).focus();
+        await expect(count).toHaveText('2');
+        const open = field.getByRole('button', { name: /Choose date/ });
+        await open.click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('gridcell', { name: '18', exact: true }).focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(count).toHaveText('2');
+        await page.keyboard.press('Escape');
+        await expect(open).toBeFocused();
+        await expect(count).toHaveText('2');
+        await open.click();
+        await dialog.getByRole('gridcell', { name: '18', exact: true }).focus();
+        await page.keyboard.press('Enter');
+        await expect(open).toBeFocused();
+        await expect(count).toHaveText('2');
+        await open.click();
+        await dialog.getByRole('gridcell', { name: '19', exact: true }).click();
+        await expect(open).toBeFocused();
+        await expect(count).toHaveText('2');
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('button', { name: '編集確定の次', exact: true })).toBeFocused();
+        await expect(count).toHaveText('3');
+        await expect(value).toHaveText('2026-1-17,2026-1-17,2026-1-19');
+        const day = field.getByRole('spinbutton', { name: 'Day', exact: true });
+        await day.click();
+        await day.press('Backspace');
+        await expect(day).toHaveText('DD');
+        await page.keyboard.press('Enter');
+        await expect(count).toHaveText('4');
+        await expect(value).toHaveText('2026-1-17,2026-1-17,2026-1-19,空');
+        await enterDate(field, '02/31/2026');
+        await page.keyboard.press('Escape');
+        await expect(count).toHaveText('5');
+        await expect(value).toHaveText('2026-1-17,2026-1-17,2026-1-19,空,不正');
+    });
+
     test('ローカル日付・空・不正・部分入力・親更新とカレンダー選択', async ({ page }) => {
         const field = page.getByRole('group', { name: '通常', exact: true });
         const value = page.getByRole('status', { name: '親の値' });
