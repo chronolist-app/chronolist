@@ -517,3 +517,56 @@ ToDo一覧はMUIの`TableContainer` / `Table stickyHeader` / `TableHead` / `Tabl
 Schedulerの通常・終日切替、作成・再読込、選択予定とのチェック同期、SidePanel編集・保存は、
 `npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'Scheduler.*1280px'`で確認できます。
 終日チェックのアクセシブル名は「終日」で、Tabで移動しSpaceで切り替えられます。
+
+### 共通の日付・日時入力 CHDateTimePicker
+
+`CHDateTimePicker`はdefault import、`CHDateTimePickerProps`はnamed type importします。
+呼出側でMUIのProviderやDayjsを用意する必要はありません。
+
+```tsx
+import { useState } from 'react';
+import CHDateTimePicker from './src/components/CHDateTimePicker';
+
+const [start, setStart] = useState<Date | null>(null);
+<CHDateTimePicker value={start} onChange={setStart}
+    label="開始日時" helperText="ローカル日時で入力" required fullWidth />
+```
+
+`value: Date | null`と`onChange: (value: Date | null) => void`は必須の制御型です。
+nullは空値、Invalid Dateは解析不能値として通知されます。親は通知値を保持し、
+保存時にnullと`Number.isNaN(value.getTime())`を確認してください。
+部分入力中は部品が表示を保持し、全セクションの完成時や完成値の消去時に通知します。
+親による値の更新にも追従します。同じ時刻のDateを渡す再描画では入力途中を保持します。
+
+| Props | 契約 |
+| --- | --- |
+| mode | `datetime`（既定）または`date` |
+| label / helperText | ReactNode。ラベル・補助文を入力グループに関連付ける |
+| format | `YYYY`、`MM`、`DD`、`HH`、`hh`、`mm`、`A`と区切り文字。`HH`は24時間、`hh`と`A`は12時間表示 |
+| required / disabled / readOnly / error | 必須表示・操作禁止・読取専用・エラー表示。error未指定では解析エラーを内部表示 |
+| size / fullWidth | `small` / `medium`（既定）、親幅に合わせる指定 |
+| id / name | 入力の識別子・フォーム名。id省略時は自動生成 |
+| aria-label / aria-labelledby / aria-describedby | 入力グループの名前・説明。補助文IDは内部で説明に追加 |
+
+表示の既定は英語ロケールの日付`MM/DD/YYYY`、日時`MM/DD/YYYY hh:mm A`です。
+例えば`format="YYYY/MM/DD HH:mm"`で24時間表示にできます。
+秒・タイムゾーン・任意プラグインの書式は公開契約に含みません。
+MUIの`sx`、`slots`、`slotProps`、非制御の`defaultValue`は公開しません。
+
+ブラウザのローカル日時を内部Dayjsへ変換し、UTC変換やISO文字列化は行いません。
+日時モードは値の非表示の秒・ミリ秒を単なる再描画で切り捨てません。
+日付のみモードは既存値の時刻を保持し、空値からの入力はローカル午前0時になります。
+APIの文字列化は利用側の責務です。Dayjsを持つ既存フォームでは
+`value={start?.toDate() ?? null}`、通知時に`next === null ? null : dayjs(next)`として境界で変換します。
+
+開発用Viteの`/e2e/chdatetimepicker.html`に日時、日付のみ、空、必須、無効、
+読取専用、エラー、長い補助文、親からの値変更・再描画と通知値をまとめています。
+本番ルートには含めません。[専用ブラウザ環境](../docs/browser-verification.md)で以下を実行します。
+
+```sh
+npx tsc -p tsconfig.app.json --noEmit
+npm run test:e2e -- e2e/chdatetimepicker.spec.ts
+```
+
+型検査は公開Propsの受入・拒否、ブラウザ検証は1280px／Asia/Tokyoの状態とキーボード、
+375pxのモバイル選択・表示、America/New_Yorkのローカル値保持を役割別に確認します。
