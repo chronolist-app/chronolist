@@ -17,6 +17,7 @@ import CalendarEventsContext from "../components/contexts/calendar-events-contex
 import SelectedCalendarEventContext from "../components/contexts/selected-event";
 import CHTextField from "@/components/CHTextField";
 import CHDateTimePicker from "@/components/CHDateTimePicker";
+import CHDatePicker from "@/components/CHDatePicker";
 
 
 /** 予定の作成フォームと、入力・保存操作を提供する。 */
@@ -49,14 +50,6 @@ const useRegisterEventModal = () => {
                 setValues((v) => ({ ...v, start: newValue }));
                 setErrorMessages((v) => ({ ...v, start: null }));
             }
-        }
-        if (values.kind === "ALL_DAY") {
-            return (
-                <DatePicker
-                    label="Start Date"
-                    {...props}
-                />
-            );
         }
         return (
             <CHDateTimePicker
@@ -136,7 +129,22 @@ const useRegisterEventModal = () => {
                     <CHCheckbox checked={values.kind === "ALL_DAY"} onChange={handleChangeKind} aria-label="終日" />
                 </Stack>
                 <Stack direction={"column"} spacing={1} alignItems={"center"}>
-                    {renderStartDateTimeField()}
+                    {values.kind === "ALL_DAY" ? (
+                        // クリア操作を持つ開始日欄を、既存の終了日欄と同じ幅に揃える。
+                        <Stack width={246} maxWidth="100%">
+                            <CHDatePicker
+                                fullWidth
+                                label="Start Date"
+                                value={values.start === null ? null : values.start.toDate()}
+                                onChange={(value) => {
+                                    setValues((v) => ({ ...v, start: value === null ? null : dayjs(value) }));
+                                    setErrorMessages((v) => ({ ...v, start: null }));
+                                }}
+                                helperText={errorMessages.start}
+                                error={errorMessages.start !== null}
+                            />
+                        </Stack>
+                    ) : renderStartDateTimeField()}
                     <ArrowDownwardIcon />
                     <EndDateTimeField />
                 </Stack>
