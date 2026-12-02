@@ -34,7 +34,7 @@ const SchedulerPage = () => {
     );
     const DynamicSidePanel = selectedEventId && (
         <>
-            <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: "auto" }}>
+            <Box sx={{ flex: 1, minWidth: { xs: 0, md: "22.5rem" }, minHeight: 0, overflowY: "auto" }}>
                 <SidePanel />
             </Box>
         </>
@@ -45,7 +45,7 @@ const SchedulerPage = () => {
             <CalendarEventsContext value={{events, setEvents, updateEvent}} >
                 <SelectedCalendarEventContext value={{eventClientId: selectedEventId, setEventClientId: setSelectedEventId}} >
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <Stack sx={{ height: "100%", width: "100%", minHeight: 0, flexShrink: 0, border: "1px solid red", alignItems: "stretch" }} direction={"row"}>
+                        <Stack sx={{ height: "100%", width: "100%", minHeight: 0, flexShrink: 0, border: "1px solid red", alignItems: "stretch" }} direction={{ xs: "column", md: "row" }}>
                             {DynamicCalendar}
                             {DynamicSidePanel}
                         </Stack>

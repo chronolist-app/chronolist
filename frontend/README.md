@@ -355,9 +355,9 @@ EditableText / EditableDateText / EditableTimeText / EditableNumberTextは表示
 公開propsは既存のvalue / onChange（日付はminDateも）に加え、`variant?: CHTypographyVariant`、
 `as?: CHTypographyElement`、`style?: React.CSSProperties`、`className?: string`です。
 variant省略時の表示はbody / pです。asは表示側のHTML要素を指定します。
-styleとclassNameは表示側と内部Inputのルートに適用します。
-入力要素のfontとletterSpacingはInputルートから継承します。配置や余白はルートに適用し、実入力要素の既存の左揃えとpaddingを保ちます。
-入力コントロールはMUI Inputを内部で使用し、ダブルクリック開始、Enter・Escape・blur確定の既存動作を維持します。
+styleとclassNameは表示側と編集入力のルートに適用します。
+MUI Inputを使用する入力要素のfontとletterSpacingはInputルートから継承します。配置や余白はルートに適用し、実入力要素の既存の左揃えとpaddingを保ちます。
+EditableDateTextの日付編集はCHDatePickerを使用します。ダブルクリックで自動フォーカスし、Enter・Escape・操作範囲外へのblurで一度確定します。カレンダー内部の操作では編集を継続し、空・不正・minDate未満は通知せず外部valueへ戻します。通知する日付はローカル午前0時で、通常予定の時刻保持は呼出側で行います。ほかの編集入力はMUI Inputを内部で使用します。
 Schedulerの大見出しにはdisplayTitle / h2、TimeBlocking詳細タイトルの固有サイズには標準styleの3rem / boldを使います。
 `npm run test:e2e -- e2e/chtypography.spec.ts`で外部値同期・入力書式・確定操作・日付下限も確認します。
 
@@ -386,6 +386,7 @@ FullCalendarが生成する日付・月見出し・ボタン等のDOM、およ�
 `npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep Scheduler`で375px / 1280pxの独自ラベル、
 通常・終日切替、作成保存、SidePanelのタイトル・日付・時刻編集と保存後再読込を実APIで検証します。
 `scheduler-typography.json`添付に表示・入力の文字書式と配置を記録します。
+Schedulerはmd未満（900px未満）ではカレンダーとSidePanelを縦に配置し、詳細の入力に画面幅を使います。下方のメモや上方の削除操作へは必要に応じて縦スクロールします。md以上は横並びとし、詳細欄の最小幅22.5rem（通常の16px基準で360px）を優先してカレンダーが残幅を使います。十分広い画面では既存の3:1へ戻ります。375pxの既存保存ケースで年月日欄の被覆・隣接操作・スクロール・保存要求1回を確認し、`--grep 配置境界`は保存を伴わず900px/1280pxの詳細content領域内への収まり、899px→900pxの配置・選択操作、1600pxでの3:1復帰を確認します。375pxの保存と部品ハーネスは既存の成功検証を再利用します。
 
 ### ToDo・認証画面の継承と対象範囲
 

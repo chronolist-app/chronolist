@@ -1,6 +1,20 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, requestFromBrowser, submitTodoDraft } from './fixtures';
 
+/** 編集欄が隣接操作と重ならず、年月日を通常のクリックで操作できることを確認する。 */
+async function expectDateLayout(dateInput: Locator, time: Locator, panel: Locator) {
+    await dateInput.scrollIntoViewIfNeeded();
+    const dateBox = (await dateInput.boundingBox())!;
+    const timeBox = (await time.boundingBox())!;
+    const panelBox = (await panel.boundingBox())!;
+    expect.soft(dateBox.x).toBeGreaterThanOrEqual(panelBox.x - 1);
+    expect.soft(dateBox.x + dateBox.width).toBeLessThanOrEqual(timeBox.x + 1);
+    expect.soft(timeBox.x + timeBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width + 1);
+    expect.soft(Math.abs(dateBox.y + dateBox.height / 2 - timeBox.y - timeBox.height / 2)).toBeLessThan(2);
+    for (const section of await dateInput.getByRole('spinbutton').all()) await section.click();
+    await dateInput.getByRole('button', { name: /Choose date/ }).click({ trial: true });
+}
+
 /** 移行前後の実DOM・文字書式・配置をテスト成果物へ残す。 */
 async function typographySnapshot(locator: Locator) {
     return locator.evaluateAll(elements => elements.map(element => {
@@ -320,6 +334,70 @@ test.describe('Auth', () => {
 });
 
 test.describe('Scheduler', () => {
+    test('配置境界とデスクトップの選択・日付操作', async ({ page, account, environment }) => {
+        void account;
+        test.setTimeout(120_000);
+        const month = await page.evaluate(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; });
+        const date = `${month}-15`;
+        expect((await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/register', {
+            kind: 'DATED', startAt: `${date}T09:30:00`, endAt: `${date}T10:30:00`,
+            startDate: null, endDate: null, title: '配置境界確認', color: 'BLUE', memo: '',
+        })).ok).toBeTruthy();
+        await page.goto('/scheduler');
+        const event = page.locator('.fc-event').filter({ hasText: '配置境界確認' }).first();
+        await event.click();
+        const heading = page.getByRole('heading', { name: '配置境界確認', exact: true });
+        const panel = heading.locator('..').locator('..').locator('..');
+        const calendar = page.locator('.fc').locator('..').locator('..');
+        const layouts: unknown[] = [];
+        const saves: string[] = [];
+        page.on('request', request => {
+            if (request.url().endsWith('/api/scheduler/update') && request.method() === 'PUT') saves.push(request.url());
+        });
+        for (const width of [1600, 1280, 899, 900]) {
+            await page.setViewportSize({ width, height: 1000 });
+            await expect.poll(async () => {
+                const calendarBox = (await calendar.boundingBox())!;
+                const panelBox = (await panel.boundingBox())!;
+                return width < 900 ? panelBox.y >= calendarBox.y + calendarBox.height - 1 : panelBox.x >= calendarBox.x + calendarBox.width - 1;
+            }).toBeTruthy();
+            const calendarBox = (await calendar.boundingBox())!;
+            const panelBox = (await panel.boundingBox())!;
+            if (width === 1600) expect(Math.abs(calendarBox.width / panelBox.width - 3)).toBeLessThan(0.05);
+            else if (width >= 900) expect(panelBox.width).toBeGreaterThanOrEqual(360);
+            else expect(Math.abs(calendarBox.width - panelBox.width)).toBeLessThan(2);
+            const calendarContent = (await page.locator('.fc').boundingBox())!;
+            expect(Math.abs(calendarContent.width - calendarBox.width)).toBeLessThan(2);
+            await calendar.locator(`.fc-daygrid-day[data-date="${date}"] .fc-daygrid-day-frame`).click({ position: { x: 5, y: 5 } });
+            const localDate = await page.evaluate(date => new Date(`${date}T00:00:00`).toLocaleDateString(), date);
+            await page.getByText(localDate, { exact: true }).first().dblclick();
+            const dateInput = page.getByRole('group');
+            const time = page.locator('p').filter({ hasText: /^09:30$/ });
+            await expectDateLayout(dateInput, time, panel);
+            const content = await panel.evaluate(element => {
+                const rect = element.getBoundingClientRect();
+                const css = getComputedStyle(element);
+                return { left: rect.x + element.clientLeft + parseFloat(css.paddingLeft), right: rect.x + element.clientLeft + element.clientWidth - parseFloat(css.paddingRight), width: element.clientWidth };
+            });
+            const dateBox = (await dateInput.boundingBox())!;
+            const timeBox = (await time.boundingBox())!;
+            expect(dateBox.x).toBeGreaterThanOrEqual(content.left - 1);
+            expect(timeBox.x + timeBox.width).toBeLessThanOrEqual(content.right + 1);
+            layouts.push({ width, calendarWidth: calendarBox.width, panelWidth: panelBox.width, content, date: dateBox, time: timeBox });
+            // 空draftで編集を閉じるため、配置確認では保存要求が生じない。
+            await dateInput.getByRole('spinbutton', { name: 'Day', exact: true }).press('Backspace');
+            await page.keyboard.press('Enter');
+            await expect(dateInput).toHaveCount(0);
+        }
+        // 月移動による選択解除と、戻った後の再選択を同じユーザー・予定で確認する。
+        await page.locator('.fc-next-button').click();
+        await expect(heading).toHaveCount(0);
+        await page.locator('.fc-prev-button').click();
+        await event.click();
+        await expect(heading).toBeVisible();
+        expect(saves).toHaveLength(0);
+        await test.info().attach('scheduler-picker-layout.json', { body: JSON.stringify(layouts, null, 2), contentType: 'application/json' });
+    });
     for (const width of [375, 1280]) {
         test(`通常終日ラベル・作成・SidePanel編集を維持する (${width}px)`, async ({ page, account, environment }) => {
             void account;
@@ -391,7 +469,9 @@ test.describe('Scheduler', () => {
             const colorLabel = page.locator('label').filter({ hasText: /^カラー$/ });
             await expect(colorLabel).toHaveCount(1);
             samples.colorLabel = await typographySnapshot(colorLabel);
-            await page.locator('.fc-event').filter({ hasText: timedTitle }).first().click();
+            const timedEvent = page.locator('.fc-event:visible').filter({ hasText: timedTitle }).first();
+            if (!await timedEvent.isVisible()) await page.locator(`.fc-daygrid-day[data-date="${date}"] .fc-daygrid-more-link`).click();
+            await timedEvent.click();
             await expect(checkbox).not.toBeChecked();
             const heading = page.getByRole('heading', { name: timedTitle, level: 2, exact: true });
             await expect(heading).toBeVisible();
@@ -412,11 +492,39 @@ test.describe('Scheduler', () => {
             expect(titleResponse.ok()).toBeTruthy();
             expect(titleResponse.request().postDataJSON()).toEqual(expect.objectContaining({ title: '通常予定編集後' }));
             await page.getByText(localDate, { exact: true }).first().dblclick();
-            const dateInput = page.locator('input[type="date"]');
-            await expect(dateInput).toBeFocused();
+            const dateInput = page.getByRole('group');
+            await expect(dateInput.getByRole('spinbutton').first()).toBeFocused();
+            if (width === 375) {
+                const panel = page.getByRole('heading', { name: '通常予定編集後', level: 2, exact: true }).locator('..').locator('..').locator('..');
+                const calendar = page.locator('.fc').locator('..').locator('..');
+                const panelBox = (await panel.boundingBox())!;
+                const calendarBox = (await calendar.boundingBox())!;
+                expect(panelBox.y).toBeGreaterThanOrEqual(calendarBox.y + calendarBox.height - 1);
+                expect(panelBox.width).toBeGreaterThanOrEqual(width - 4);
+                expect(calendarBox.height).toBeGreaterThan(200);
+                await expectDateLayout(dateInput, page.locator('p').filter({ hasText: /^09:30$/ }), panel);
+                const dateBox = (await dateInput.boundingBox())!;
+                const arrow = (await page.getByTestId('ArrowDownwardIcon').boundingBox())!;
+                const check = (await checkbox.boundingBox())!;
+                expect(check.y + check.height).toBeLessThanOrEqual(dateBox.y);
+                expect(dateBox.y + dateBox.height).toBeLessThanOrEqual(arrow.y);
+            }
             samples.dateInput = await typographySnapshot(dateInput);
+            const dateRequests: string[] = [];
+            const trackDateSave = (request: import('@playwright/test').Request) => {
+                if (request.url() === updateURL && request.method() === 'PUT' && request.postDataJSON().startAt === `${movedDate}T09:30:00`) dateRequests.push(request.url());
+            };
+            page.on('request', trackDateSave);
             const dateSaved = page.waitForResponse(response => response.url() === updateURL && response.request().method() === 'PUT');
-            await dateInput.fill(movedDate);
+            const [year, monthValue, dayValue] = movedDate.split('-');
+            for (const [name, value] of [['Month', monthValue], ['Day', dayValue], ['Year', year]]) {
+                const section = dateInput.getByRole('spinbutton', { name, exact: true });
+                await section.click();
+                await section.pressSequentially(value);
+            }
+            const dateBox = (await dateInput.boundingBox())!;
+            expect(dateBox.x).toBeGreaterThanOrEqual(0);
+            expect(dateBox.x + dateBox.width).toBeLessThanOrEqual(width);
             await allDayLabel.click();
             const dateResponse = await dateSaved;
             expect(dateResponse.ok()).toBeTruthy();
@@ -431,6 +539,13 @@ test.describe('Scheduler', () => {
             const timeResponse = await timeSaved;
             expect(timeResponse.ok()).toBeTruthy();
             expect(timeResponse.request().postDataJSON()).toEqual(expect.objectContaining({ startAt: `${movedDate}T11:45:00` }));
+            expect(dateRequests).toHaveLength(1);
+            page.off('request', trackDateSave);
+            if (width === 375) {
+                await page.getByRole('textbox', { name: 'メモ', exact: true }).scrollIntoViewIfNeeded();
+                await page.getByRole('textbox', { name: 'メモ', exact: true }).click();
+                await page.getByRole('button', { name: '削除', exact: true }).click({ trial: true });
+            }
             for (const allDay of [true, false]) {
                 const kindSaved = page.waitForResponse(response => response.url() === updateURL && response.request().method() === 'PUT');
                 await checkbox.setChecked(allDay);
