@@ -570,3 +570,20 @@ npm run test:e2e -- e2e/chdatetimepicker.spec.ts
 
 型検査は公開Propsの受入・拒否、ブラウザ検証は1280px／Asia/Tokyoの状態とキーボード、
 375pxのモバイル選択・表示、America/New_Yorkのローカル値保持を役割別に確認します。
+
+代表導入先は`src/feature/schesuler/hooks/modal.tsx`の予定作成モーダルにある
+通常予定の開始日時（Start Date & Time）です。フォームはDayjsを保持し、開始欄との境界だけで
+Dateへ変換します。nullとInvalid Dateはフォームへ戻し、保存時の既存検証で拒否します。
+開始欄はrenderヘルパーの直接呼出しで描画し、親の値・エラー更新時にも入力を保持します。
+終了日時、終日のDatePicker、SidePanelは既存部品のままです。
+保存時は既存の`values2event`、`registerEvent`、`toDateTimeString`がローカル日時を
+タイムゾーンなしのAPI文字列へ変換し、終日切替は既存の範囲変換を使用します。
+
+```sh
+npm run test:e2e -- e2e/chdatetimepicker-migration.spec.ts
+```
+
+実APIとH2を起動した専用環境で、1280px／Asia/Tokyoの入力継続、空・不正値の保存拒否と
+エラー解除、終日切替、年跨ぎ保存・再読込・取得APIを1ケースで確認します。
+375pxではcoarse pointerで配置、フォーカス、入力継続と選択UIを確認します。
+終日範囲変換の境界値は`npm test`内の`scheduler-all-day-range.test.ts`で検証します。

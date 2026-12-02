@@ -16,6 +16,7 @@ import registerEvent from "../api/register";
 import CalendarEventsContext from "../components/contexts/calendar-events-context";
 import SelectedCalendarEventContext from "../components/contexts/selected-event";
 import CHTextField from "@/components/CHTextField";
+import CHDateTimePicker from "@/components/CHDateTimePicker";
 
 
 /** 予定の作成フォームと、入力・保存操作を提供する。 */
@@ -35,7 +36,7 @@ const useRegisterEventModal = () => {
         end: null
     });
 
-    const StartDateTimeField = () => {
+    const renderStartDateTimeField = () => {
         const props = {
             value: values.start,
             slotProps: {
@@ -46,7 +47,7 @@ const useRegisterEventModal = () => {
             error: errorMessages.start !== null,
             onChange: (newValue: Dayjs | null) => {
                 setValues((v) => ({ ...v, start: newValue }));
-                errorMessages.start = null;
+                setErrorMessages((v) => ({ ...v, start: null }));
             }
         }
         if (values.kind === "ALL_DAY") {
@@ -58,9 +59,12 @@ const useRegisterEventModal = () => {
             );
         }
         return (
-            <DateTimePicker 
+            <CHDateTimePicker
                 label="Start Date & Time"
-                {...props}
+                value={values.start?.toDate() ?? null}
+                onChange={(newValue) => props.onChange(newValue === null ? null : dayjs(newValue))}
+                helperText={errorMessages.start}
+                error={errorMessages.start !== null}
             />
         )
     }
@@ -132,7 +136,7 @@ const useRegisterEventModal = () => {
                     <CHCheckbox checked={values.kind === "ALL_DAY"} onChange={handleChangeKind} aria-label="終日" />
                 </Stack>
                 <Stack direction={"column"} spacing={1} alignItems={"center"}>
-                    <StartDateTimeField />
+                    {renderStartDateTimeField()}
                     <ArrowDownwardIcon />
                     <EndDateTimeField />
                 </Stack>
