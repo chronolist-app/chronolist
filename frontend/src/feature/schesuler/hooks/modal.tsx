@@ -16,6 +16,7 @@ import registerEvent from "../api/register";
 import CalendarEventsContext from "../components/contexts/calendar-events-context";
 import SelectedCalendarEventContext from "../components/contexts/selected-event";
 import CHTextField from "@/components/CHTextField";
+import CHDateTimePicker from "@/components/CHDateTimePicker";
 import CHDatePicker from "@/components/CHDatePicker";
 
 
@@ -36,7 +37,7 @@ const useRegisterEventModal = () => {
         end: null
     });
 
-    const StartDateTimeField = () => {
+    const renderStartDateTimeField = () => {
         const props = {
             value: values.start,
             slotProps: {
@@ -51,9 +52,12 @@ const useRegisterEventModal = () => {
             }
         }
         return (
-            <DateTimePicker 
+            <CHDateTimePicker
                 label="Start Date & Time"
-                {...props}
+                value={values.start?.toDate() ?? null}
+                onChange={(newValue) => props.onChange(newValue === null ? null : dayjs(newValue))}
+                helperText={errorMessages.start}
+                error={errorMessages.start !== null}
             />
         )
     }
@@ -140,7 +144,7 @@ const useRegisterEventModal = () => {
                                 error={errorMessages.start !== null}
                             />
                         </Stack>
-                    ) : <StartDateTimeField />}
+                    ) : renderStartDateTimeField()}
                     <ArrowDownwardIcon />
                     <EndDateTimeField />
                 </Stack>

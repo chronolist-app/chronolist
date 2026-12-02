@@ -518,6 +518,76 @@ Schedulerの通常・終日切替、作成・再読込、選択予定とのチ�
 `npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep 'Scheduler.*1280px'`で確認できます。
 終日チェックのアクセシブル名は「終日」で、Tabで移動しSpaceで切り替えられます。
 
+### 共通の日付・日時入力 CHDateTimePicker
+
+`CHDateTimePicker`はdefault import、`CHDateTimePickerProps`はnamed type importします。
+呼出側でMUIのProviderやDayjsを用意する必要はありません。
+
+```tsx
+import { useState } from 'react';
+import CHDateTimePicker from './src/components/CHDateTimePicker';
+
+const [start, setStart] = useState<Date | null>(null);
+<CHDateTimePicker value={start} onChange={setStart}
+    label="開始日時" helperText="ローカル日時で入力" required fullWidth />
+```
+
+`value: Date | null`と`onChange: (value: Date | null) => void`は必須の制御型です。
+nullは空値、Invalid Dateは解析不能値として通知されます。親は通知値を保持し、
+保存時にnullと`Number.isNaN(value.getTime())`を確認してください。
+部分入力中は部品が表示を保持し、全セクションの完成時や完成値の消去時に通知します。
+親による値の更新にも追従します。同じ時刻のDateを渡す再描画では入力途中を保持します。
+
+| Props | 契約 |
+| --- | --- |
+| mode | `datetime`（既定）または`date` |
+| label / helperText | ReactNode。ラベル・補助文を入力グループに関連付ける |
+| format | `YYYY`、`MM`、`DD`、`HH`、`hh`、`mm`、`A`と区切り文字。`HH`は24時間、`hh`と`A`は12時間表示 |
+| required / disabled / readOnly / error | 必須表示・操作禁止・読取専用・エラー表示。error未指定では解析エラーを内部表示 |
+| size / fullWidth | `small` / `medium`（既定）、親幅に合わせる指定 |
+| id / name | 入力の識別子・フォーム名。id省略時は自動生成 |
+| aria-label / aria-labelledby / aria-describedby | 入力グループの名前・説明。補助文IDは内部で説明に追加 |
+
+表示の既定は英語ロケールの日付`MM/DD/YYYY`、日時`MM/DD/YYYY hh:mm A`です。
+例えば`format="YYYY/MM/DD HH:mm"`で24時間表示にできます。
+秒・タイムゾーン・任意プラグインの書式は公開契約に含みません。
+MUIの`sx`、`slots`、`slotProps`、非制御の`defaultValue`は公開しません。
+
+ブラウザのローカル日時を内部Dayjsへ変換し、UTC変換やISO文字列化は行いません。
+日時モードは値の非表示の秒・ミリ秒を単なる再描画で切り捨てません。
+日付のみモードは既存値の時刻を保持し、空値からの入力はローカル午前0時になります。
+APIの文字列化は利用側の責務です。Dayjsを持つ既存フォームでは
+`value={start?.toDate() ?? null}`、通知時に`next === null ? null : dayjs(next)`として境界で変換します。
+
+開発用Viteの`/e2e/chdatetimepicker.html`に日時、日付のみ、空、必須、無効、
+読取専用、エラー、長い補助文、親からの値変更・再描画と通知値をまとめています。
+本番ルートには含めません。[専用ブラウザ環境](../docs/browser-verification.md)で以下を実行します。
+
+```sh
+npx tsc -p tsconfig.app.json --noEmit
+npm run test:e2e -- e2e/chdatetimepicker.spec.ts
+```
+
+型検査は公開Propsの受入・拒否、ブラウザ検証は1280px／Asia/Tokyoの状態とキーボード、
+375pxのモバイル選択・表示、America/New_Yorkのローカル値保持を役割別に確認します。
+
+代表導入先は`src/feature/schesuler/hooks/modal.tsx`の予定作成モーダルにある
+通常予定の開始日時（Start Date & Time）です。フォームはDayjsを保持し、開始欄との境界だけで
+Dateへ変換します。nullとInvalid Dateはフォームへ戻し、保存時の既存検証で拒否します。
+開始欄はrenderヘルパーの直接呼出しで描画し、親の値・エラー更新時にも入力を保持します。
+終日開始日はCHDatePickerを利用します。終了日時とSidePanelは既存部品のままです。
+保存時は既存の`values2event`、`registerEvent`、`toDateTimeString`がローカル日時を
+タイムゾーンなしのAPI文字列へ変換し、終日切替は既存の範囲変換を使用します。
+
+```sh
+npm run test:e2e -- e2e/chdatetimepicker-migration.spec.ts
+```
+
+実APIとH2を起動した専用環境で、1280px／Asia/Tokyoの入力継続、空・不正値の保存拒否と
+エラー解除、終日切替、年跨ぎ保存・再読込・取得APIを1ケースで確認します。
+375pxではcoarse pointerで配置、フォーカス、入力継続と選択UIを確認します。
+終日範囲変換の境界値は`npm test`内の`scheduler-all-day-range.test.ts`で検証します。
+
 ## CHDatePicker
 
 `src/components/CHDatePicker` のdefault exportを使う。日付のみを扱い、利用画面でのLocalizationProviderの設置は不要。
@@ -551,6 +621,6 @@ Dateはローカル年月日として読み、元のオブジェクトを変更�
 
 予定作成モーダルでは終日の開始日だけをCHDatePickerで描画する。フォームのstateは既存の`Dayjs | null`を保ち、この境界で`Date | null`へ変換し、通知値をDayjsへ戻す。不正値はInvalid Dateのまま保持し、空値・不正値とも既存validateで送信を抑止する。ラベルは`Start Date`、開始日エラーはhelperText/errorへ渡し、訂正時は開始日のエラーだけを解除する。
 
-終了日と通常日時は従来のPicker、SchedulerのLocalizationProviderを利用する。画面の終日終了日は当日を含む。保存時の`fromInclusiveAllDayRange`が翌日午前0時のexclusive endへ変換し、同日1月15日は`startDate=2026-01-15/endDate=2026-01-16`、15〜17日は`endDate=2026-01-18`となる。共通部品はこの保存変換を担当しない。
+通常予定の開始日時はCHDateTimePickerを利用する。終了日・終了日時は従来のPicker、SchedulerのLocalizationProviderを利用する。画面の終日終了日は当日を含む。保存時の`fromInclusiveAllDayRange`が翌日午前0時のexclusive endへ変換し、同日1月15日は`startDate=2026-01-15/endDate=2026-01-16`、15〜17日は`endDate=2026-01-18`となる。共通部品はこの保存変換を担当しない。
 
 専用環境で`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep Scheduler`を実行すると、1280pxの連続入力・空/不正からの訂正・送信抑止、通常/終日切替、実API保存と再読込後の期間、375px/1280pxの既存欄との配置・Tab移動・カレンダー選択とフォーカス復帰を検証する。対象月へカレンダーを移動し、ホストの今日の日付には依存しない。範囲計算の境界例は`npm test`に含まれる`tests/scheduler-all-day-range.test.ts`で確認する。
