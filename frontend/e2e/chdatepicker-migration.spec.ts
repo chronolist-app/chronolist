@@ -49,30 +49,44 @@ test('ToDoの日付draft・確定保存・空欄補完と登録クリックを�
     await row('draftA').click();
     await day.click();
     await day.pressSequentially('25');
+    expect(updates).toHaveLength(2);
+    const switched = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
+    await row('draftB').click();
+    expect((await switched).ok()).toBeTruthy();
+    await expect(day).toHaveText('21');
+    expect(updates).toHaveLength(3);
+    expect(updates.at(-1)).toEqual(expect.objectContaining({ title: 'draftA', dueDate: '2026-12-25' }));
+    await row('draftA').click();
+    await expect(day).toHaveText('25');
+    for (const [name, value] of [['Month', '02'], ['Day', '30']]) {
+        const section = picker.getByRole('spinbutton', { name, exact: true });
+        await section.click();
+        await section.pressSequentially(value);
+    }
     await row('draftB').click();
     await expect(day).toHaveText('21');
-    expect(updates).toHaveLength(2);
+    expect(updates).toHaveLength(3);
     await picker.getByRole('button', { name: /Choose date/ }).click();
     const calendarSaved = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
     await page.getByRole('gridcell', { name: '22', exact: true }).click();
     expect((await calendarSaved).ok()).toBeTruthy();
     expect(updates.at(-1)).toEqual(expect.objectContaining({ dueDate: '2028-01-22' }));
     await page.locator('.task-detail-display-due select').focus();
-    expect(updates).toHaveLength(3);
+    expect(updates).toHaveLength(4);
     for (const [name, value] of [['Month', '02'], ['Day', '30']]) {
         const section = picker.getByRole('spinbutton', { name, exact: true });
         await section.click();
         await section.pressSequentially(value);
     }
     await year.press('Enter');
-    expect(updates).toHaveLength(3);
+    expect(updates).toHaveLength(4);
     const today = await page.evaluate(() => {
         const date = new Date();
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     });
     await day.click();
     await day.press('Backspace');
-    expect(updates).toHaveLength(3);
+    expect(updates).toHaveLength(4);
     const filled = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
     await picker.getByRole('spinbutton', { name: 'Year', exact: true }).press('Enter');
     expect((await filled).ok()).toBeTruthy();
@@ -83,12 +97,12 @@ test('ToDoの日付draft・確定保存・空欄補完と登録クリックを�
     const kindSaved = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
     await kind.selectOption('NONE');
     expect((await kindSaved).ok()).toBeTruthy();
-    expect(updates).toHaveLength(5);
+    expect(updates).toHaveLength(6);
     expect(updates.at(-1)).toEqual(expect.objectContaining({ dueKind: 'NONE', dueDate: null, dueTime: null }));
     const datedSaved = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
     await kind.selectOption('DATED');
     expect((await datedSaved).ok()).toBeTruthy();
-    expect(updates).toHaveLength(6);
+    expect(updates).toHaveLength(7);
     await page.getByRole('button', { name: '新規作成', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('タスク名', { exact: true }).fill('空欄登録');
@@ -104,5 +118,6 @@ test('ToDoの日付draft・確定保存・空欄補完と登録クリックを�
     await row('draftB').click();
     await expect(day).toHaveText(today.slice(-2));
     const stored = await requestFromBrowser(page, environment.apiBaseURL, '/todolist/getAll');
+    expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ title: 'draftA', dueDate: '2026-12-25' })]));
     expect(stored.body).toEqual(expect.arrayContaining(['draftB', '空欄登録'].map(title => expect.objectContaining({ title, dueDate: today, dueTime: null }))));
 });
