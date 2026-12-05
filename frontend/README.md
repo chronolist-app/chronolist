@@ -604,6 +604,7 @@ const [date, setDate] = useState<Date | null>(null);
 | --- | --- |
 | `value`, `onChange` | 必須。`Date \| null`と同型の値変更コールバック |
 | `autoFocus` | マウント時に最初の編集セクションへフォーカスする |
+| `onSelectionConfirm` | 任意。desktopの日選択・mobileのOKで有効かつ制約内の`Date`を通知する |
 | `onEditComplete` | 任意。編集確定時に最新の`Date \| null`を一度通知する |
 | `className`, `style` | 標準ReactのclassName/CSSProperties。ラベルと補助文を含む入力欄のルートへ適用する |
 | `label`, `helperText` | ReactNode。補助文は親の指定を表示する |
@@ -620,6 +621,8 @@ Dateはローカル年月日として読み、元のオブジェクトを変更�
 入力UIは単一のinputではなくgroup内の複数のspinbuttonで構成される。`aria-invalid`とラベル・補助文の関連付けはgroupに付く。DOMイベント型を公開せず、値だけをonChangeで受け取る。id未指定時は部品内で生成する。
 
 `onChange`は編集中の値通知、`onEditComplete`は保存判断のための編集確定通知。入力欄とカレンダーの外へフォーカスを移すか、カレンダーを閉じた状態でEnter/Escapeを押すと最新値を一度通知する。Escapeも確定として扱う。キー確定直後のblurでは再通知しない。カレンダーへの移動、内部操作、選択やEscapeで閉じて入力欄へ戻る操作では確定しない。空・不正値もそのまま通知するため、保存可否の検証と保存処理は呼出側で行う。未指定の場合は従来のキー操作を維持する。同じtimestampのDateを親が作り直しても入力途中のセクションを保持する。
+
+`onSelectionConfirm`を指定すると、desktopの日セルクリック・Enter/Space、mobileのOKでローカル暦日午前0時を一度通知する。同じ日も明示選択として通知する。mobileの日選択はdraft更新だけで、月・年移動、閉じる、Escape、キャンセル、外側クリックは選択確定しない。未確定で閉じると開く前のdraftへ戻し、閉じる際の一時blurでは編集確定しない。その後の通常編集確定は復元draftを対象とする。選択確定に続くblurは重複通知せず、再び文字編集すれば次の編集確定が可能になる。保存判断とAPI呼び出しは利用側が行う。この通知を指定しない利用は従来の編集・キャンセル契約を維持する。
 
 型契約は`tests/types/chdatepicker.type-test.tsx`をbuildで検査する。開発Vite専用の`/e2e/chdatepicker.html`はProviderを外側に置かない状態一覧。専用環境の起動は[ブラウザ検証手順](../docs/browser-verification.md)に従い、`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep 状態一覧`で値・状態・375px/1280pxの配置・desktop/mobileの主要操作を検証する。通常の検証は`npm run lint`、`npm test`、`npm run build`。
 
