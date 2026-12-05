@@ -3,7 +3,6 @@ import dayjs, { Dayjs } from 'dayjs';
 import type { ScheduleKind } from "../types/statics";
 import { Stack } from "@mui/material";
 import CHTypography from "@/components/CHTypography";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import CHDropdown from "@/components/CHDropdown";
@@ -61,7 +60,7 @@ const useRegisterEventModal = () => {
             />
         )
     }
-    const EndDateTimeField = () => {
+    const renderEndDateTimeField = () => {
         const props = {
             value: values.end,
             slotProps: {
@@ -72,15 +71,22 @@ const useRegisterEventModal = () => {
             error: errorMessages.end !== null,
             onChange: (newValue: Dayjs | null) => {
                 setValues((v) => ({ ...v, end: newValue }));
-                errorMessages.end = null;
+                setErrorMessages((v) => ({ ...v, end: null }));
             }
         }
         if (values.kind === "ALL_DAY") {
             return (
-                <DatePicker
-                    label="End Date"
-                    {...props}
-                />
+                <Stack width={246} maxWidth="100%">
+                    <CHDatePicker
+                        fullWidth
+                        label="End Date"
+                        value={values.end === null ? null : values.end.toDate()}
+                        onChange={(value) => props.onChange(value === null ? null : dayjs(value))}
+                        minDate={values.start?.isValid() ? values.start.toDate() : undefined}
+                        helperText={errorMessages.end}
+                        error={errorMessages.end !== null}
+                    />
+                </Stack>
             );
         }
         return (
@@ -130,7 +136,7 @@ const useRegisterEventModal = () => {
                 </Stack>
                 <Stack direction={"column"} spacing={1} alignItems={"center"}>
                     {values.kind === "ALL_DAY" ? (
-                        // クリア操作を持つ開始日欄を、既存の終了日欄と同じ幅に揃える。
+                        // 終日の開始日と終了日を同じ幅に揃える。
                         <Stack width={246} maxWidth="100%">
                             <CHDatePicker
                                 fullWidth
@@ -146,7 +152,7 @@ const useRegisterEventModal = () => {
                         </Stack>
                     ) : renderStartDateTimeField()}
                     <ArrowDownwardIcon />
-                    <EndDateTimeField />
+                    {renderEndDateTimeField()}
                 </Stack>
             </Stack>
             <Stack direction="column" style={{ width: "100%" }}>

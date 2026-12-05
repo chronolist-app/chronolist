@@ -1,7 +1,6 @@
 import CHTypography, { type CHTypographyVariant, type CHTypographyElement } from "./CHTypography";
-import { Input } from "@mui/material";
+import CHDatePicker from "./CHDatePicker";
 import { useCallback, useEffect, useState, type FC } from "react";
-import { fromDateString, toDateString } from "@/utils/date";
 
 
 type EditableDateTextProps = {
@@ -19,34 +18,22 @@ type EditableDateTextProps = {
  */
 const EditableDateText: FC<EditableDateTextProps> = ({ value, minDate, variant, style, as, className, onChange }) => {
     const [ isEditing, setIsEditing ] = useState(false);
-    const [ date, setDate ] = useState<Date>(value || new Date());
+    const [ date, setDate ] = useState<Date | null>(value || new Date());
 
     // 外部から与えられた値が変更されたときも、内部の状態を更新
     useEffect(() => {
         setDate(value || new Date());
     }, [value]);
 
-    const handleOnChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const result = e.target.value.trim();
-        setDate(fromDateString(result));
-    }, [setDate]);
-
     // 入力が確定されたときの処理
-    const handleFinishEdit = useCallback(() => {
-        if (Number.isNaN(date.getTime()) || (minDate && date < minDate)) {
+    const handleFinishEdit = useCallback((next: Date | null) => {
+        if (next === null || Number.isNaN(next.getTime()) || (minDate && next < minDate)) {
             setDate(value || new Date());
         } else {
-            onChange?.(date);
+            onChange?.(next);
         }
         setIsEditing(false);
-    }, [date, minDate, onChange, value]);
-
-    // 指定のキーが押されたときの処理
-    // Enter か Esc が押されたら入力を確定
-    const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
-        const cancelKeys = ["Escape", "Enter"];
-        if (cancelKeys.includes(event.key)) handleFinishEdit();
-    }, [handleFinishEdit]);
+    }, [minDate, onChange, value]);
 
     const textNode = (
         <CHTypography
@@ -55,17 +42,15 @@ const EditableDateText: FC<EditableDateTextProps> = ({ value, minDate, variant, 
             as={as}
             onDoubleClick={() => setIsEditing(true)}
             className={className}
-        >{date.toLocaleDateString()}</CHTypography>
+        >{date?.toLocaleDateString()}</CHTypography>
     );
     const editNode = (
-        <Input
-            value={toDateString(date)}
-            slotProps={{ input: { min: minDate ? toDateString(minDate) : undefined } }}
+        <CHDatePicker
+            value={date}
+            minDate={minDate}
             autoFocus
-            type={"date"}
-            onChange={handleOnChange}
-            onKeyDown={(e) => {handleKeyDown(e);}}
-            onBlur={handleFinishEdit}
+            onChange={setDate}
+            onEditComplete={handleFinishEdit}
             className={className}
             style={style}
         />

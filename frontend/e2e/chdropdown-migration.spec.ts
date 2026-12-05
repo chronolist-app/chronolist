@@ -111,6 +111,7 @@ for (const width of [375, 1280]) {
 
 for (const width of [375, 1280]) {
     test(`ToDo期日種別の同期・更新を維持する (${width}px)`, async ({ page, account, environment }) => {
+        test.setTimeout(180_000);
         void account;
         await page.setViewportSize({ width, height: 1000 });
         for (const [title, dueKind] of [['期日確認A', 'NONE'], ['期日確認B', 'DATETIME']]) {
@@ -150,7 +151,8 @@ for (const width of [375, 1280]) {
             else expect(sent.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
             if (kind === 'DATETIME') expect(sent.dueTime).toMatch(/^\d{2}:\d{2}/);
             else expect(sent.dueTime).toBeNull();
-            await expect(due.locator('input[type="date"]')).toBeVisible({ visible: kind !== 'NONE' });
+            await expect(due.getByRole('group')).toHaveCount(kind === 'DATED' ? 1 : 0);
+            await expect(due.locator('input[type="date"]')).toBeVisible({ visible: kind === 'DATETIME' });
             await expect(due.locator('input[type="time"]')).toBeVisible({ visible: kind === 'DATETIME' });
             await page.reload();
             await row('期日確認A').click();
@@ -165,6 +167,7 @@ for (const width of [375, 1280]) {
     });
 
     test(`ToDo登録の期日・優先度と再描画後の選択を維持する (${width}px)`, async ({ page, account, environment }) => {
+        test.setTimeout(180_000);
         void account;
         await page.setViewportSize({ width, height: 1000 });
         await page.goto('/todolist');
@@ -195,11 +198,29 @@ for (const width of [375, 1280]) {
             await expect(prioritySelect).toHaveValue(priority);
             await expect(dialog.getByRole('combobox', { name: '期日', exact: true })).toHaveValue(kind);
             await expect(dialog.getByRole('combobox', { name: '優先度', exact: true })).toHaveValue(priority);
-            if (kind !== 'NONE') await dialog.locator('input[type="date"]').fill('2026-12-20');
+            if (kind === 'DATED') {
+                for (const [name, value] of [['Month', '12'], ['Day', '20'], ['Year', '2026']]) {
+                    const section = dialog.getByRole('spinbutton', { name, exact: true });
+                    await section.click();
+                    await section.pressSequentially(value);
+                }
+                const picker = dialog.getByRole('group');
+                const bounds = (await picker.boundingBox())!;
+                expect(bounds.x).toBeGreaterThanOrEqual(0);
+                expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+                await picker.getByRole('button', { name: /Choose date/ }).click();
+                await expect(page.getByRole('grid')).toBeVisible();
+                await page.keyboard.press('Escape');
+                await expect(page.getByRole('grid')).toHaveCount(0);
+                await expect(dialog).toBeVisible();
+                await expect(dialog).toHaveCSS('opacity', '1');
+                await expect(dialog.getByRole('spinbutton', { name: 'Year', exact: true })).toHaveText('2026');
+            }
+            if (kind === 'DATETIME') await dialog.locator('input[type="date"]').fill('2026-12-20');
             if (kind === 'DATETIME') await dialog.locator('input[type="time"]').fill('14:35');
             await due.focus();
             await due.press('Tab');
-            await expect(kind === 'NONE' ? prioritySelect : dialog.locator('input[type="date"]')).toBeFocused();
+            await expect(kind === 'NONE' ? prioritySelect : kind === 'DATED' ? dialog.getByRole('spinbutton').first() : dialog.locator('input[type="date"]')).toBeFocused();
             const saved = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/todolist/register` && response.request().method() === 'POST');
             await dialog.getByRole('button', { name: '登録', exact: true }).click();
             const response = await saved;

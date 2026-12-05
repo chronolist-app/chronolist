@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { useContext, useId } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { SelectedToDoTaskContext } from "../selected-todotask-context";
 import AllToDoTasksContext from "../all-todotasks-context";
@@ -9,6 +9,37 @@ import { convertDueKindToDisplayText } from "@/feature/todolist/utils/to-display
 import CHDropdown from "@/components/CHDropdown";
 import CommonTaskDetailDisplayClassNames from "./common-class-names";
 import CHTypography from "@/components/CHTypography";
+import CHDatePicker from "@/components/CHDatePicker";
+import { dueDateToPickerValue, pickerValueToDueDate } from "../../utils/due-date-picker";
+
+/** タスクごとのdraftを保ち、外部の期日変更だけを同期する。 */
+const DatedInput = ({ value, onSave, onDraftChange }: {
+    value: DueDate | null,
+    onSave: (value: DueDate) => void,
+    onDraftChange: (value: Date | null) => void,
+}) => {
+    const external = value?.toString() ?? null;
+    const [previous, setPrevious] = useState(external);
+    const [draft, setDraft] = useState(() => dueDateToPickerValue(value));
+    const sentDate = useRef(external);
+    if (previous !== external) {
+        setPrevious(external);
+        setDraft(dueDateToPickerValue(value));
+        sentDate.current = external;
+    }
+    const save = (next: Date | null) => {
+        if (next !== null && !Number.isFinite(next.getTime())) return;
+        const dueDate = pickerValueToDueDate(next);
+        setDraft(dueDateToPickerValue(dueDate));
+        if (dueDate.toString() === sentDate.current) return;
+        // 親の再描画を待たずに、選択確定と後続blurの同値要求を止める。
+        sentDate.current = dueDate.toString();
+        onSave(dueDate);
+    };
+    return <CHDatePicker aria-label="期日の日付" value={draft} className="m-1"
+        onChange={next => { setDraft(next); onDraftChange(next); }}
+        onEditComplete={save} onSelectionConfirm={save} />;
+};
 
 
 // 期日要素固有のクラス名
@@ -26,9 +57,31 @@ const Due = () => {
     const { id: selectedTaskId } = useContext(SelectedToDoTaskContext);
     const { tasks, updateTask } = useContext(AllToDoTasksContext);
     const selectedTask = tasks.find(task => task.id === selectedTaskId);
+    const activeTask = useRef(selectedTask);
+    const pendingDraft = useRef<{ taskId: number, value: Date | null, baseDate: string | null } | null>(null);
+    // 遅延した編集確定は、コミット済みの最新タスクと種別で判断する。
+    useLayoutEffect(() => {
+        const pending = pendingDraft.current;
+        if (pending && pending.taskId !== selectedTaskId) {
+            // 切替後の最新一覧から元タスクを取得し、有効な編集だけを一度確定する。
+            pendingDraft.current = null;
+            const previousTask = tasks.find(task => task.id === pending.taskId);
+            if (previousTask?.dueKind === DueKindEnum.DATED && pending.value !== null
+                && Number.isFinite(pending.value.getTime())
+                && (previousTask.dueDate?.toString() ?? null) === pending.baseDate) {
+                const dueDate = pickerValueToDueDate(pending.value);
+                if (dueDate.toString() !== previousTask.dueDate?.toString()) {
+                    updateTask({ ...previousTask, dueDate }, true);
+                }
+            }
+        }
+        activeTask.current = selectedTask;
+    });
 
     const handleSelect = (dueKind: DueKind) => {
         if (!selectedTask) return;
+        activeTask.current = undefined;
+        pendingDraft.current = null;
         switch (dueKind) {
             case DueKindEnum.NONE:
                 updateTask({...selectedTask, dueKind, dueDate: null, dueTime: null}, true);
@@ -61,11 +114,22 @@ const Due = () => {
                 onChange={handleSelect}
                 value={selectedTask?.dueKind ?? DueKindEnum.NONE}
             />
+            {selectedTask?.dueKind === DueKindEnum.DATED && <DatedInput
+                key={selectedTask.id} value={selectedTask.dueDate}
+                onDraftChange={value => {
+                    pendingDraft.current = { taskId: selectedTask.id, value, baseDate: selectedTask.dueDate?.toString() ?? null };
+                }}
+                onSave={dueDate => {
+                    const current = activeTask.current;
+                    if (current?.id !== selectedTask.id || current.dueKind !== DueKindEnum.DATED) return;
+                    pendingDraft.current = null;
+                    updateTask({ ...current, dueDate }, true);
+                }} />}
             <input
                 type="date"
                 defaultValue={selectedTask && selectedTask.dueDate ? selectedTask.dueDate.toString() : undefined}
                 className={classNames(
-                    [DueKindEnum.DATED, DueKindEnum.DATETIME].includes(String(selectedTask?.dueKind)) || "d-none",
+                    selectedTask?.dueKind === DueKindEnum.DATETIME || "d-none",
                     "m-1",
                 )}
                 onChange={handleDateChange}
