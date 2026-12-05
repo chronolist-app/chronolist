@@ -591,6 +591,15 @@ npm run test:e2e -- e2e/chdatetimepicker-migration.spec.ts
 
 ## CHDatePicker
 
+ToDo詳細・登録のDATED欄もCHDatePickerを使います。DATETIMEのnative date + timeはCHRON-214の対象です。
+`feature/todolist/utils/due-date-picker.ts`でDate / DueDate / API文字列をローカル年月日として変換し、UTCパースを経由しません。
+詳細はonChangeでdraftだけを更新し、キーボードは範囲外blurまたは閉じた状態のEnter/Escape、カレンダーはonSelectionConfirmの明示選択で保存します。複数桁入力中の中間日付は保存しません。空欄は編集確定時だけ今日へ補完し、不正値は送信せず、同じ値の選択確定と後続blurでも再保存しません。
+ポップアップのEscape・キャンセル・閉じるだけでは選択確定せず、開く前のdraftへ戻します。入力欄のEscapeは編集確定です。
+タスク・期日種別切替で古いdraftを破棄し、外部期日変更は表示へ同期します。登録はDATED/DATETIME間で日付を共有し、カレンダー選択だけでは登録せず登録ボタンで保存します。空欄は登録時に今日へ補完、不正な完成値は送信しません。
+NONEは日付・時刻ともnull、DATEDは時刻nullを維持します。日付欄の検証表示は共通部品、保存時の補完と種別ごとの変換は呼出側の責務です。
+`node --test tests/todo-date-picker.test.ts`で年跨ぎ・うるう日・今日補完・UTCより西での往復を、
+`npm run test:e2e -- e2e/chdatepicker-migration.spec.ts e2e/chdropdown-migration.spec.ts e2e/chtypography-migration.spec.ts --grep ToDo`でdraft・空補完・登録競合と既存の保存・再読込を確認します。
+
 `src/components/CHDatePicker` のdefault exportを使う。日付のみを扱い、利用画面でのLocalizationProviderの設置は不要。
 
 ```tsx

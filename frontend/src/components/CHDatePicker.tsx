@@ -107,6 +107,14 @@ const CHDatePicker = ({
     const blurTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => { latestRef.current = internalValue === null ? null : internalValue.toDate(); }, [internalValue]);
     useEffect(() => () => clearTimeout(blurTimerRef.current), []);
+    useEffect(() => {
+        // 外側モーダルのフォーカス管理で欄外へ移っても、開いたカレンダーだけを閉じる。
+        const handleEscape = (event: KeyboardEvent) => {
+            if (openRef.current && event.key === 'Escape') event.preventDefault();
+        };
+        document.addEventListener('keydown', handleEscape, true);
+        return () => document.removeEventListener('keydown', handleEscape, true);
+    }, []);
     /** ポータル内のカレンダーも入力欄と同じ編集範囲として扱う。 */
     const containsFocus = (target: EventTarget | null) => target instanceof Node &&
         Boolean(fieldRef.current?.contains(target) || popupRef.current?.contains(target));

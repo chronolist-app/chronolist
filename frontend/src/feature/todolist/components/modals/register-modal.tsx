@@ -12,6 +12,9 @@ import CHDropdown from "@/components/CHDropdown";
 import { convertDueKindToDisplayText, convertPriorityToDisplayText } from "../../utils/to-display-text";
 import CHTextField from "@/components/CHTextField";
 import CHTypography from "@/components/CHTypography";
+import CHDatePicker from "@/components/CHDatePicker";
+import { dueDateToPickerValue, pickerValueToDueDate } from "../../utils/due-date-picker";
+import { toDateString } from "@/utils/date";
 
 /** ToDo登録フォームと、期日・優先度の独立ラベルを表示する。 */
 const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({show, setShow}) => {
@@ -24,17 +27,18 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
 
     const [ title, setTitle ] = useState<string>("");
     const [ dueKind, setDueKind ] = useState<DueKind>(DEFAULT_DUE_KIND);
-    const [ dueDate, setDueDate ] = useState<string>((new DueDate()).toString());
+    const [ dueDate, setDueDate ] = useState<Date | null>(() => dueDateToPickerValue(new DueDate()));
     const [ dueTime, setDueTime ] = useState<string>((new DueTime()).toString());
     const [ priority, setPriority ] = useState<Priority>(DEFAULT_PRIORITY);
 
     const handleRegister = async () => {
+        if (dueKind !== DueKindEnum.NONE && dueDate !== null && !Number.isFinite(dueDate.getTime())) return;
         const tempId = -1 * Date.now();
         const newTask: ToDoTask = {
             id: tempId,
             title: title,
             dueKind: dueKind,
-            dueDate: [DueKindEnum.DATED, DueKindEnum.DATETIME].includes(dueKind) ? new DueDate(dueDate) : null,
+            dueDate: [DueKindEnum.DATED, DueKindEnum.DATETIME].includes(dueKind) ? pickerValueToDueDate(dueDate) : null,
             dueTime: dueKind === DueKindEnum.DATETIME ? new DueTime(dueTime) : null,
             priority: priority,
             isCompleted: false,
@@ -70,12 +74,14 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
                     value={dueKind}
                 />
 
+                {dueKind === DueKindEnum.DATED && <CHDatePicker
+                    id={`date-${formId}`} aria-label="期日の日付" value={dueDate} onChange={setDueDate} />}
                 <input
                     type="date"
-                    id={`date-${formId}`}
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className={dueKind === DueKindEnum.NONE ? "d-none": ""}
+                    id={`datetime-date-${formId}`}
+                    value={dueDate !== null && Number.isFinite(dueDate.getTime()) ? toDateString(dueDate) : ''}
+                    onChange={(e) => setDueDate(dueDateToPickerValue(e.target.value || null))}
+                    className={dueKind !== DueKindEnum.DATETIME ? "d-none": ""}
                 />
                 <input
                     type="time"

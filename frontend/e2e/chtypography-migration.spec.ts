@@ -173,6 +173,7 @@ test.describe('TimeBlocking', () => {
 test.describe('ToDo', () => {
     for (const width of [375, 1280]) {
         test(`一覧・詳細・期日・登録・完了・削除の文字表示を維持する (${width}px)`, async ({ page, account, environment }) => {
+            test.setTimeout(180_000);
             // ランダムな初期タスク名がflexの最小幅へ影響しないよう、比較用データだけに揃える。
             const seeded = await requestFromBrowser(page, environment.apiBaseURL, '/todolist/getAll');
             const initial = (seeded.body as { id: number; title: string }[]).find(task => task.title === account.seedTitle)!;
@@ -215,6 +216,16 @@ test.describe('ToDo', () => {
                 await expect(detail.locator('.task-detail-display-priority select')).toHaveValue(task.priority);
                 if (task.dueKind === 'NONE') await expect(row(task.title).locator('.todolabel-due')).toHaveText('--:--');
                 else await expect(row(task.title).locator('.todolabel-due')).toContainText('2026/01/15');
+                if (task.dueKind === 'DATED') {
+                    const date = detail.getByRole('group', { name: '期日の日付', exact: true });
+                    await expect(date).toBeVisible();
+                    const bounds = (await date.boundingBox())!;
+                    const parent = (await detail.boundingBox())!;
+                    expect(bounds.x).toBeGreaterThanOrEqual(parent.x);
+                    expect(bounds.x + bounds.width).toBeLessThanOrEqual(parent.x + parent.width + 1);
+                    for (const section of await date.getByRole('spinbutton').all()) await section.click();
+                    samples.datedControl = await typographySnapshot(date);
+                }
                 if (task.dueKind === 'DATETIME') {
                     await expect(row(task.title).locator('.todolabel-due')).toContainText('09:30');
                     const date = detail.locator('input[type="date"]');
@@ -223,7 +234,8 @@ test.describe('ToDo', () => {
                     samples.detailControls = await typographySnapshot(detail.locator('.task-detail-display-due input, .task-detail-display-due select, .task-detail-display-priority select'));
                 }
                 expect(await detail.locator('.task-detail-display-priority > label').evaluate(element => (element as HTMLLabelElement).control === document.querySelector('.task-detail-display-priority select'))).toBeTruthy();
-                for (const label of await detail.locator('.task-detail-display-due > label, .task-detail-display-is-completed > label').all()) {
+                expect(await detail.locator('.task-detail-display-due > label').evaluate(element => (element as HTMLLabelElement).control === document.querySelector('.task-detail-display-due select'))).toBeTruthy();
+                for (const label of await detail.locator('.task-detail-display-is-completed > label').all()) {
                     expect(await label.evaluate(element => (element as HTMLLabelElement).control === null)).toBeTruthy();
                 }
             }
@@ -233,7 +245,10 @@ test.describe('ToDo', () => {
             await expect(register.locator('.modal-dialog')).toHaveCSS('transform', 'none');
             samples.registerLabels = await typographySnapshot(register.locator('label'));
             for (const label of await register.locator('label').filter({ hasText: /^(期日|優先度)$/ }).all()) {
-                expect(await label.evaluate(element => (element as HTMLLabelElement).control === null)).toBeTruthy();
+                expect(await label.evaluate(element => {
+                    const target = (element as HTMLLabelElement).control;
+                    return target?.tagName === 'SELECT' && target.id === (element as HTMLLabelElement).htmlFor;
+                })).toBeTruthy();
             }
             await register.getByLabel('タスク名', { exact: true }).fill('新規登録タスク');
             await register.getByRole('combobox').nth(0).selectOption('DATETIME');
