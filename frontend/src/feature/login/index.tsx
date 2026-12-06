@@ -1,6 +1,5 @@
 import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
-import CHTypography from "@/components/CHTypography";
 import { customizedFetch } from "@/utils/fetch";
 import { Box, Divider, IconButton, Stack } from "@mui/material";
 import axios from "axios";
@@ -131,8 +130,6 @@ const LoginPage = () => {
                     sx={{ height: "100%", width: "auto" }}
                 />
             </IconButton>
-
-            <CHTypography variant="pageTitle">ログイン</CHTypography>
 
             <CHTextField
                 label="ログインID"
