@@ -3,7 +3,8 @@ import { test, expect, requestFromBrowser } from './fixtures';
 
 /** 日時セクションをキーボードから入力する。 */
 async function setSection(field: Locator, name: string, value: string) {
-    const section = field.getByRole('spinbutton', { name, exact: true });
+    const translated = { Year: '年', Month: '月', Day: '日', Hours: '時間', Minutes: '分' }[name];
+    const section = field.getByRole('spinbutton', { name: translated && await field.getByRole('spinbutton', { name: translated, exact: true }).count() ? translated : name, exact: true });
     await section.focus();
     await section.press('Delete');
     await section.pressSequentially(value);
@@ -11,8 +12,10 @@ async function setSection(field: Locator, name: string, value: string) {
 
 /** 再マウントする既存終了欄にも、一つずつセクションを指定して入力する。 */
 async function setDateTime(field: Locator, values: string[]) {
-    for (const [index, name] of ['Year', 'Month', 'Day', 'Hours', 'Minutes', 'Meridiem'].entries()) {
-        await setSection(field, name, values[index]);
+    const japanese = await field.getByRole('spinbutton', { name: '年', exact: true }).count();
+    const adjusted = japanese ? [values[0], values[1], values[2], String(Number(values[3]) % 12 + (values[5] === 'p' ? 12 : 0)).padStart(2, '0'), values[4]] : values;
+    for (const [index, name] of (japanese ? ['年', '月', '日', '時間', '分'] : ['Year', 'Month', 'Day', 'Hours', 'Minutes', 'Meridiem']).entries()) {
+        await setSection(field, name, adjusted[index]);
     }
 }
 
@@ -49,7 +52,7 @@ test.describe('Scheduler開始日時', () => {
         const end = modal.getByRole('group', { name: 'End Date & Time', exact: true });
         let posts = 0;
         page.on('request', request => { if (request.url().endsWith('/api/scheduler/register') && request.method() === 'POST') posts++; });
-        await start.getByRole('spinbutton', { name: 'Year', exact: true }).press('Delete');
+        await start.getByRole('spinbutton', { name: '年', exact: true }).press('Delete');
         await modal.getByRole('button', { name: 'Create', exact: true }).click();
         await expect(modal.getByText('開始日時を入力してください', { exact: true })).toBeVisible();
         await expect(start).toHaveAttribute('aria-invalid', 'true');
@@ -63,14 +66,14 @@ test.describe('Scheduler開始日時', () => {
         expect(posts).toBe(0);
         await setSection(start, 'Year', '2026');
         await expect(start).not.toHaveAttribute('aria-invalid', 'true');
-        const month = start.getByRole('spinbutton', { name: 'Month', exact: true });
+        const month = start.getByRole('spinbutton', { name: '月', exact: true });
         await month.focus();
         await month.press('Delete');
         await month.pressSequentially('1');
         await expect(month).toBeFocused();
         await expect(month).toHaveText('01');
         await month.pressSequentially('2');
-        await expect(start.getByRole('spinbutton', { name: 'Day', exact: true })).toBeFocused();
+        await expect(start.getByRole('spinbutton', { name: '日', exact: true })).toBeFocused();
         await expect(month).toHaveText('12');
         await setDateTime(start, ['2026', '12', '31', '11', '30', 'p']);
         await setDateTime(end, ['2027', '01', '01', '12', '30', 'a']);
@@ -79,8 +82,8 @@ test.describe('Scheduler開始日時', () => {
         await expect(date.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText('31');
         await expect(modal.getByRole('group', { name: 'End Date', exact: true }).getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText('01');
         await modal.getByRole('checkbox').uncheck();
-        await expect(start.getByRole('spinbutton', { name: 'Hours', exact: true })).toHaveText('12');
-        await expect(start.getByRole('spinbutton', { name: 'Meridiem', exact: true })).toHaveText('AM');
+        await expect(start.getByRole('spinbutton', { name: '時間', exact: true })).toHaveText('00');
+        await expect(start.getByRole('spinbutton', { name: 'Meridiem', exact: true })).toHaveCount(0);
         await expect(end.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText('02');
         await setDateTime(start, ['2026', '12', '31', '11', '30', 'p']);
         await setDateTime(end, ['2027', '01', '01', '12', '30', 'a']);
@@ -116,7 +119,7 @@ test.describe('Schedulerの狭幅配置', () => {
         expect(endBox.y).toBeGreaterThan(startBox.y + startBox.height);
         await expect(start.getByRole('spinbutton').first()).toHaveCSS('font-size', '16px');
         await modal.getByRole('textbox', { name: 'Title', exact: true }).fill('狭幅の補助文確認');
-        await start.getByRole('spinbutton', { name: 'Year', exact: true }).press('Delete');
+        await start.getByRole('spinbutton', { name: '年', exact: true }).press('Delete');
         await modal.getByRole('button', { name: 'Create', exact: true }).click();
         const helper = modal.getByText('開始日時を入力してください', { exact: true });
         await expect(helper).toBeVisible();
@@ -130,19 +133,19 @@ test.describe('Schedulerの狭幅配置', () => {
         expect(await helper.evaluate(element => element.scrollWidth <= element.clientWidth)).toBeTruthy();
         await setSection(start, 'Year', '2026');
         await setSection(start, 'Minutes', '35');
-        await expect(start.getByRole('spinbutton', { name: 'Minutes', exact: true })).toHaveText('35');
-        await expect(start.getByRole('spinbutton', { name: 'Meridiem', exact: true })).toBeFocused();
-        await start.getByRole('button', { name: /Choose date/ }).click();
+        await expect(start.getByRole('spinbutton', { name: '分', exact: true })).toHaveText('35');
+        await expect(start.getByRole('button', { name: /日付を選択してください/ })).toBeVisible();
+        await start.getByRole('button', { name: /日付を選択してください/ }).click();
         const picker = page.getByRole('dialog').last();
         const box = (await picker.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(375);
         await picker.getByRole('gridcell', { name: '30', exact: true }).click();
-        await picker.getByRole('button', { name: 'Next', exact: true }).click();
-        await picker.getByRole('option', { name: '10 hours', exact: true }).click();
-        await picker.getByRole('option', { name: '35 minutes', exact: true }).click();
-        await picker.getByRole('button', { name: 'OK', exact: true }).click();
-        await expect(start.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveText('30');
-        await expect(start.getByRole('spinbutton', { name: 'Hours', exact: true })).toHaveText('10');
+        await picker.getByRole('button', { name: '来', exact: true }).click();
+        await picker.getByRole('option', { name: '10 時間', exact: true }).click();
+        await picker.getByRole('option', { name: '35 分', exact: true }).click();
+        await picker.getByRole('button', { name: '確定', exact: true }).click();
+        await expect(start.getByRole('spinbutton', { name: '日', exact: true })).toHaveText('30');
+        await expect(start.getByRole('spinbutton', { name: '時間', exact: true })).toHaveText('10');
     });
 });

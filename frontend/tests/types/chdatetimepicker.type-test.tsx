@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import CHDateTimePicker, { type CHDateTimePickerProps } from "../../src/components/CHDateTimePicker";
 
 const props: CHDateTimePickerProps = { value: new Date(), onChange: value => { const date: Date | null = value; void date; } };
-const normal = <CHDateTimePicker {...props} label="日時" helperText="説明" mode="datetime" format="YYYY/MM/DD HH:mm" required disabled readOnly error size="small" fullWidth id="start" name="start" aria-label="開始" aria-describedby="help" aria-labelledby="label" />;
+const normal = <CHDateTimePicker {...props} label="日時" helperText="説明" mode="datetime" autoFocus className="date-time" style={{ width: 240 }} onEditComplete={value => { const date: Date | null = value; void date; }} required disabled readOnly error size="small" fullWidth id="start" name="start" aria-label="開始" aria-describedby="help" aria-labelledby="label" />;
 const empty = <CHDateTimePicker value={null} onChange={() => {}} mode="date" size="medium" />;
 // @ts-expect-error 制御値は必須
 const missingValue = <CHDateTimePicker onChange={() => {}} />;
@@ -20,4 +20,7 @@ const slots = <CHDateTimePicker {...props} slotProps={{}} />;
 const undefinedValue = <CHDateTimePicker {...props} value={undefined} />;
 // @ts-expect-error aria-invalidはerrorと解析状態から内部で管理する
 const invalid: CHDateTimePickerProps = { ...props, "aria-invalid": true };
-void [normal, empty, missingValue, missingChange, dayjsValue, defaultValue, sx, slots, undefinedValue, invalid];
+const time = <CHDateTimePicker {...props} mode="time" />;
+// @ts-expect-error 書式は部品内部で管理する
+const format = <CHDateTimePicker {...props} format="YYYY/MM/DD" />;
+void [normal, empty, time, format, missingValue, missingChange, dayjsValue, defaultValue, sx, slots, undefinedValue, invalid];
