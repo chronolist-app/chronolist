@@ -21,6 +21,59 @@ Dockerを使わない場合は `frontend` で `npm ci` を実行し、シェル�
 複数worktreeでは[専用手順](../docs/development/worktrees.md)で環境を初期化する。
 表示された `*.localhost` URLでアクセスすると、同じブラウザ内でも認証Cookieが環境ごとに分離される。
 
+## 重大エラーDialog
+
+`main.tsx` の `ErrorDialogProvider` がApiNotice・Snackbar・Router全体を包み、配下の画面は
+`useErrorDialog()` の `showError(options)` だけで表示を要求する。画面ごとにDialogを描画しない。
+
+```tsx
+import { useErrorDialog } from '@/components/error-dialog/use-error-dialog';
+
+const { showError } = useErrorDialog();
+showError({
+    title: '初期化に失敗しました',
+    description: '接続を確認してから再試行してください。',
+    actions: [
+        { id: 'retry', label: '再試行', type: 'recover', run: async () => {
+            const restored = await retryInitialization();
+            return restored ? { success: true } : { success: false, message: '復旧できませんでした。' };
+        } },
+        { id: 'login', label: 'ログイン画面へ', type: 'navigate', to: '/login' },
+        { id: 'reload', label: '再読み込み', type: 'reload' },
+    ],
+});
+```
+
+`retryInitialization` は呼び出し元の復旧処理を表す。公開型は `components/error-dialog/types.ts` の
+`ErrorDialogOptions`・`ErrorDialogAction`・`RecoveryResult`・`ErrorDialogApi`。
+title/descriptionは文字列、actionsはreadonly配列を受け付ける。idは操作ごとに一意とし、
+配列順が表示順とTab順になる。先頭が主操作、残りが副操作で、狭い画面では縦に並ぶ。
+actionsの未指定・空配列は「再読み込み」1つになる。
+
+`recover.run` は同期または非同期で `{ success: true }` / `{ success: false, message?: string }` を返す。
+呼び出し元が復旧を確認し、明示的に `success: true` を返したときだけ閉じる。
+失敗・例外・不正な戻り値では元のエラーを維持する。messageは利用者向けの案内を渡し、例外の内部情報を転記しない。
+実行中は全操作を無効にし、失敗後にすべて再び選べる。未完了処理のタイムアウトやキャンセルは設けない。
+`navigate` はアプリ内パスへ `window.location.replace`、`reload` は `window.location.reload` で
+ページ全体を切り替える。開始を復旧成功とは扱わず、documentが切り替わるまでDialogを維持する。
+再読み込み後も問題が続く場合は、呼び出し元から改めて表示を要求する。
+
+最初のエラーを保持し、表示中・復旧中の後続要求は破棄する。背景クリック・Escape・×では閉じず、
+無条件のclose/dismiss APIは公開しない。APIエラー・レンダリング例外の自動検知や既存画面への移行は含まない。
+未認証401の自動遷移は従来のAxios処理のままで、この基盤へ自動接続しない。
+`/test` →「重大エラーDialog」（`/test/error-dialog`）で既定reload、同期/非同期復旧、遷移、複数操作、長文、既存通知との重なりを確認できる。
+
+Node.js 24で `frontend/` から実行する。依存とブラウザの準備・専用環境は
+[ブラウザ検証手順](../docs/browser-verification.md)を参照する。
+
+| 検証 | コマンドと担当範囲 |
+| --- | --- |
+| 単体 | `npm test`：最初のエラー保持、復旧成否・競合・既定操作の状態管理 |
+| 型 | `npx tsc --project tsconfig.app.json --noEmit`：公開アクション・結果型とclose/dismiss非公開（最終buildにも含む） |
+| コンポーネント | `npm run test:browser -- error-dialog.spec.ts`：実Provider/Dialog、操作制限・配置、実documentのreload/遷移。API・Compose・.env不要 |
+| E2E | `npm run test:e2e -- e2e/error-dialog.spec.ts`：専用アプリ環境でルートからの表示と実ApiNotice/Snackbarより前面での操作遮断を1シナリオで確認 |
+| 最終チェック | `npm run lint`、`npm test`、`npm run build` |
+
 ## CSRF保護付きAPI通信
 
 API呼び出しは既存の `src/utils/axios.ts` を通す。共通層が `GET /api/csrf` からトークンを取得し、

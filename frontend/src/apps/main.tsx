@@ -5,12 +5,15 @@ import routesBasic from './routes/routeBasic.tsx'
 import "bootstrap/dist/css/bootstrap.min.css"
 import ApiNotice from '@/components/ApiNotice'
 import AppSnackbarProvider from '@/components/AppSnackbarProvider'
+import ErrorDialogProvider from '@/components/error-dialog/ErrorDialogProvider'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ApiNotice />
-    <AppSnackbarProvider>
-      <RouterProvider router={routesBasic} />
-    </AppSnackbarProvider>
+    <ErrorDialogProvider>
+      <ApiNotice />
+      <AppSnackbarProvider>
+        <RouterProvider router={routesBasic} />
+      </AppSnackbarProvider>
+    </ErrorDialogProvider>
   </StrictMode>,
 )

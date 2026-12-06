@@ -4,6 +4,7 @@ import ToDoListTestPage from "@/feature/tester/components/toDoListIndex";
 import TesterPage from "@/feature/tester";
 import SchedulerTestPage from "@/feature/tester/components/schedulerIndex";
 import SnackbarTestPage from "@/feature/tester/components/SnackbarTestPage";
+import ErrorDialogTestPage from "@/feature/tester/components/ErrorDialogTestPage";
 import ToDoListPage from "@/feature/todolist";
 import SchedulerPage from "@/feature/schesuler";
 import HomePage from "@/feature/home";
@@ -29,6 +30,7 @@ const routesBasic = createBrowserRouter(
                 </AppLayout>
             } />
             <Route path="/test/snackbar" element={<SnackbarTestPage />} />
+            <Route path="/test/error-dialog" element={<ErrorDialogTestPage />} />
             <Route path="/todolist" element={
                 <AppLayout>
                     <ToDoListPage />
