@@ -2,7 +2,7 @@ import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
 import CHTypography from "@/components/CHTypography";
 import { customizedFetch } from "@/utils/fetch";
-import { Box, IconButton, Stack } from "@mui/material";
+import { Box, Divider, IconButton, Stack } from "@mui/material";
 import axios from "axios";
 import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -156,6 +156,15 @@ const LoginPage = () => {
                 label="ログイン"
                 size={"lg"}
                 onClick={handleLogin}
+            />
+
+            <Divider>アカウントをお持ちでない方はこちら</Divider>
+
+            <CHButton
+                label="新規登録"
+                size={"sm"}
+                appearance={"text"}
+                link={{to: "/signup"}}
             />
         </Stack>
     )
