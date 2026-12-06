@@ -159,7 +159,6 @@ test('Editable4種の値同期・確定・入力書式', async ({ page }) => {
         ['text', '  前後空白  ', 'Enter', 'text:前後空白'],
         ['number', '0', 'Escape', 'number:0'],
         ['time', '12:15', 'Enter', 'time:12:15'],
-        ['date', '2026-02-05', 'Enter', 'date:5'],
     ]) {
         const wrapper = page.getByTestId(`edit-${kind}`);
         await expect(wrapper.locator('.editable-custom')).toHaveCSS('font-size', '23px');
@@ -176,12 +175,41 @@ test('Editable4種の値同期・確定・入力書式', async ({ page }) => {
         await expect(result).toHaveText(expected);
     }
     const date = page.getByTestId('edit-date');
+    const enterDate = async (month: string, day: string, year: string) => {
+        for (const [name, value] of [['Month', month], ['Day', day], ['Year', year]]) {
+            const section = date.getByRole('spinbutton', { name, exact: true });
+            await section.click();
+            await section.pressSequentially(value);
+        }
+    };
     await date.dblclick();
-    await date.locator('input').fill('2026-01-01');
-    await date.locator('input').press('Enter');
-    await date.dblclick();
-    await expect(date.locator('input')).toHaveValue('2026-02-04');
-    await date.locator('input').press('Escape');
+    await expect(date.getByRole('spinbutton').first()).toBeFocused();
+    await expect(date.locator('.editable-custom')).toHaveCSS('font-size', '23px');
+    await expect(date.locator('.editable-custom')).toHaveCSS('font-weight', '700');
+    await expect(date.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveAttribute('aria-valuenow', '4');
+    await enterDate('02', '05', '2026');
+    await page.keyboard.press('Enter');
+    await expect(result).toHaveText('date:5');
+    for (const input of ['lower', 'empty', 'invalid']) {
+        await date.dblclick();
+        if (input === 'lower') await enterDate('01', '01', '2026');
+        if (input === 'empty') {
+            for (const section of await date.getByRole('spinbutton').all()) {
+                await section.click();
+                await section.press('Backspace');
+            }
+        }
+        if (input === 'invalid') await enterDate('02', '31', '2026');
+        await page.keyboard.press('Enter');
+        await expect(date.getByRole('group')).toHaveCount(0);
+        await expect(result).toHaveText('date:5');
+        await date.dblclick();
+        await expect(date.getByRole('spinbutton', { name: 'Day', exact: true })).toHaveAttribute('aria-valuenow', '4');
+        // 通知結果を保ったまま復元後の編集を閉じる。
+        await date.getByRole('spinbutton', { name: 'Day', exact: true }).press('Backspace');
+        await page.keyboard.press('Escape');
+        await expect(result).toHaveText('date:5');
+    }
     const text = page.getByTestId('edit-text');
     await text.locator('.editable-custom').dblclick();
     await text.locator('input').fill('blur確定');

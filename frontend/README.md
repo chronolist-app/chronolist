@@ -355,9 +355,9 @@ EditableText / EditableDateText / EditableTimeText / EditableNumberTextは表示
 公開propsは既存のvalue / onChange（日付はminDateも）に加え、`variant?: CHTypographyVariant`、
 `as?: CHTypographyElement`、`style?: React.CSSProperties`、`className?: string`です。
 variant省略時の表示はbody / pです。asは表示側のHTML要素を指定します。
-styleとclassNameは表示側と内部Inputのルートに適用します。
-入力要素のfontとletterSpacingはInputルートから継承します。配置や余白はルートに適用し、実入力要素の既存の左揃えとpaddingを保ちます。
-入力コントロールはMUI Inputを内部で使用し、ダブルクリック開始、Enter・Escape・blur確定の既存動作を維持します。
+styleとclassNameは表示側と編集入力のルートに適用します。
+MUI Inputを使用する入力要素のfontとletterSpacingはInputルートから継承します。配置や余白はルートに適用し、実入力要素の既存の左揃えとpaddingを保ちます。
+EditableDateTextの日付編集はCHDatePickerを使用します。ダブルクリックで自動フォーカスし、Enter・Escape・操作範囲外へのblurで一度確定します。カレンダー内部の操作では編集を継続し、空・不正・minDate未満は通知せず外部valueへ戻します。通知する日付はローカル午前0時で、通常予定の時刻保持は呼出側で行います。ほかの編集入力はMUI Inputを内部で使用します。
 Schedulerの大見出しにはdisplayTitle / h2、TimeBlocking詳細タイトルの固有サイズには標準styleの3rem / boldを使います。
 `npm run test:e2e -- e2e/chtypography.spec.ts`で外部値同期・入力書式・確定操作・日付下限も確認します。
 
@@ -386,6 +386,7 @@ FullCalendarが生成する日付・月見出し・ボタン等のDOM、およ�
 `npm run test:e2e -- e2e/chtypography-migration.spec.ts --grep Scheduler`で375px / 1280pxの独自ラベル、
 通常・終日切替、作成保存、SidePanelのタイトル・日付・時刻編集と保存後再読込を実APIで検証します。
 `scheduler-typography.json`添付に表示・入力の文字書式と配置を記録します。
+Schedulerはmd未満（900px未満）ではカレンダーとSidePanelを縦に配置し、詳細の入力に画面幅を使います。下方のメモや上方の削除操作へは必要に応じて縦スクロールします。md以上は横並びとし、詳細欄の最小幅22.5rem（通常の16px基準で360px）を優先してカレンダーが残幅を使います。十分広い画面では既存の3:1へ戻ります。375pxの既存保存ケースで年月日欄の被覆・隣接操作・スクロール・保存要求1回を確認し、`--grep 配置境界`は保存を伴わず900px/1280pxの詳細content領域内への収まり、899px→900pxの配置・選択操作、1600pxでの3:1復帰を確認します。375pxの保存と部品ハーネスは既存の成功検証を再利用します。
 
 ### ToDo・認証画面の継承と対象範囲
 
@@ -575,7 +576,7 @@ npm run test:e2e -- e2e/chdatetimepicker.spec.ts
 通常予定の開始日時（Start Date & Time）です。フォームはDayjsを保持し、開始欄との境界だけで
 Dateへ変換します。nullとInvalid Dateはフォームへ戻し、保存時の既存検証で拒否します。
 開始欄はrenderヘルパーの直接呼出しで描画し、親の値・エラー更新時にも入力を保持します。
-終日開始日はCHDatePickerを利用します。終了日時とSidePanelは既存部品のままです。
+終日の開始日・終了日はCHDatePickerを利用します。通常予定の終了日時は既存のDateTimePicker、SidePanelの日付編集はEditableDateText内のCHDatePickerを利用します。
 保存時は既存の`values2event`、`registerEvent`、`toDateTimeString`がローカル日時を
 タイムゾーンなしのAPI文字列へ変換し、終日切替は既存の範囲変換を使用します。
 
@@ -590,6 +591,15 @@ npm run test:e2e -- e2e/chdatetimepicker-migration.spec.ts
 
 ## CHDatePicker
 
+ToDo詳細・登録のDATED欄もCHDatePickerを使います。DATETIMEのnative date + timeはCHRON-214の対象です。
+`feature/todolist/utils/due-date-picker.ts`でDate / DueDate / API文字列をローカル年月日として変換し、UTCパースを経由しません。
+詳細はonChangeでdraftだけを更新し、キーボードは範囲外blurまたは閉じた状態のEnter/Escape、カレンダーはonSelectionConfirmの明示選択で保存します。複数桁入力中の中間日付は保存しません。空欄は編集確定時だけ今日へ補完し、不正値は送信せず、同じ値の選択確定と後続blurでも再保存しません。
+ポップアップのEscape・キャンセル・閉じるだけでは選択確定せず、開く前のdraftへ戻します。入力欄のEscapeは編集確定です。
+タスク切替では有効な日付draftを切替前のタスクへ一度保存し、空・不正なdraftは破棄します。期日種別切替では古いdraftを破棄し、外部期日変更は表示へ同期します。登録はDATED/DATETIME間で日付を共有し、カレンダー選択だけでは登録せず登録ボタンで保存します。空欄は登録時に今日へ補完、不正な完成値は送信しません。
+NONEは日付・時刻ともnull、DATEDは時刻nullを維持します。日付欄の検証表示は共通部品、保存時の補完と種別ごとの変換は呼出側の責務です。
+`node --test tests/todo-date-picker.test.ts`で年跨ぎ・うるう日・今日補完・UTCより西での往復を、
+`npm run test:e2e -- e2e/chdatepicker-migration.spec.ts e2e/chdropdown-migration.spec.ts e2e/chtypography-migration.spec.ts --grep ToDo`でdraft・空補完・登録競合と既存の保存・再読込を確認します。
+
 `src/components/CHDatePicker` のdefault exportを使う。日付のみを扱い、利用画面でのLocalizationProviderの設置は不要。
 
 ```tsx
@@ -602,6 +612,10 @@ const [date, setDate] = useState<Date | null>(null);
 | Props | 契約 |
 | --- | --- |
 | `value`, `onChange` | 必須。`Date \| null`と同型の値変更コールバック |
+| `autoFocus` | マウント時に最初の編集セクションへフォーカスする |
+| `onSelectionConfirm` | 任意。desktopの日選択・mobileのOKで有効かつ制約内の`Date`を通知する |
+| `onEditComplete` | 任意。編集確定時に最新の`Date \| null`を一度通知する |
+| `className`, `style` | 標準ReactのclassName/CSSProperties。ラベルと補助文を含む入力欄のルートへ適用する |
 | `label`, `helperText` | ReactNode。補助文は親の指定を表示する |
 | `error`, `required`, `disabled`, `readOnly` | 状態。外部errorと内部の不正入力を合わせて表示する |
 | `size`, `fullWidth` | small / medium（既定medium）、親幅に合わせる指定 |
@@ -615,12 +629,16 @@ Dateはローカル年月日として読み、元のオブジェクトを変更�
 
 入力UIは単一のinputではなくgroup内の複数のspinbuttonで構成される。`aria-invalid`とラベル・補助文の関連付けはgroupに付く。DOMイベント型を公開せず、値だけをonChangeで受け取る。id未指定時は部品内で生成する。
 
+`onChange`は編集中の値通知、`onEditComplete`は保存判断のための編集確定通知。入力欄とカレンダーの外へフォーカスを移すか、カレンダーを閉じた状態でEnter/Escapeを押すと最新値を一度通知する。Escapeも確定として扱う。キー確定直後のblurでは再通知しない。カレンダーへの移動、内部操作、選択やEscapeで閉じて入力欄へ戻る操作では確定しない。空・不正値もそのまま通知するため、保存可否の検証と保存処理は呼出側で行う。未指定の場合は従来のキー操作を維持する。同じtimestampのDateを親が作り直しても入力途中のセクションを保持する。
+
+`onSelectionConfirm`を指定すると、desktopの日セルクリック・Enter/Space、mobileのOKでローカル暦日午前0時を一度通知する。同じ日も明示選択として通知する。mobileの日選択はdraft更新だけで、月・年移動、閉じる、Escape、キャンセル、外側クリックは選択確定しない。未確定で閉じると開く前のdraftへ戻し、閉じる際の一時blurでは編集確定しない。その後の通常編集確定は復元draftを対象とする。選択確定に続くblurは重複通知せず、再び文字編集すれば次の編集確定が可能になる。保存判断とAPI呼び出しは利用側が行う。この通知を指定しない利用は従来の編集・キャンセル契約を維持する。
+
 型契約は`tests/types/chdatepicker.type-test.tsx`をbuildで検査する。開発Vite専用の`/e2e/chdatepicker.html`はProviderを外側に置かない状態一覧。専用環境の起動は[ブラウザ検証手順](../docs/browser-verification.md)に従い、`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep 状態一覧`で値・状態・375px/1280pxの配置・desktop/mobileの主要操作を検証する。通常の検証は`npm run lint`、`npm test`、`npm run build`。
 
-### Scheduler終日開始日の代表導入
+### Scheduler終日開始日・終了日の導入
 
-予定作成モーダルでは終日の開始日だけをCHDatePickerで描画する。フォームのstateは既存の`Dayjs | null`を保ち、この境界で`Date | null`へ変換し、通知値をDayjsへ戻す。不正値はInvalid Dateのまま保持し、空値・不正値とも既存validateで送信を抑止する。ラベルは`Start Date`、開始日エラーはhelperText/errorへ渡し、訂正時は開始日のエラーだけを解除する。
+予定作成モーダルでは終日の開始日・終了日をCHDatePickerで描画する。フォームのstateは既存の`Dayjs | null`を保ち、この境界で`Date | null`へ変換し、通知値をDayjsへ戻す。不正値はInvalid Dateのまま保持し、空値・不正値とも既存validateで送信を抑止する。ラベルは`Start Date` / `End Date`、各欄のエラーはhelperText/errorへ渡し、訂正時はその欄のエラーだけを解除する。終了日のminDateは有効な開始日に限って渡し、開始日より前の終了日は既存validateでも送信を抑止する。終了欄は描画ヘルパーで直接描画し、親更新による再マウントを避けて連続入力のフォーカスを保つ。
 
-通常予定の開始日時はCHDateTimePickerを利用する。終了日・終了日時は従来のPicker、SchedulerのLocalizationProviderを利用する。画面の終日終了日は当日を含む。保存時の`fromInclusiveAllDayRange`が翌日午前0時のexclusive endへ変換し、同日1月15日は`startDate=2026-01-15/endDate=2026-01-16`、15〜17日は`endDate=2026-01-18`となる。共通部品はこの保存変換を担当しない。
+通常予定の開始日時はCHDateTimePickerを利用する。通常予定の終了日時は従来のDateTimePicker、SchedulerのLocalizationProviderを利用する。画面の終日終了日は当日を含む。保存時の`fromInclusiveAllDayRange`が翌日午前0時のexclusive endへ変換し、同日1月15日は`startDate=2026-01-15/endDate=2026-01-16`、15〜17日は`endDate=2026-01-18`となる。共通部品はこの保存変換を担当しない。
 
-専用環境で`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep Scheduler`を実行すると、1280pxの連続入力・空/不正からの訂正・送信抑止、通常/終日切替、実API保存と再読込後の期間、375px/1280pxの既存欄との配置・Tab移動・カレンダー選択とフォーカス復帰を検証する。対象月へカレンダーを移動し、ホストの今日の日付には依存しない。範囲計算の境界例は`npm test`に含まれる`tests/scheduler-all-day-range.test.ts`で確認する。
+専用環境で`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep Scheduler`を実行すると、1280pxの開始日・終了日の連続入力、空/不正/開始日未満の終了日からの訂正・送信抑止、通常/終日切替、実API保存と再読込後の期間、375px/1280pxの既存欄との配置・Tab移動・カレンダー選択とフォーカス復帰を検証する。対象月へカレンダーを移動し、ホストの今日の日付には依存しない。範囲計算の境界例は`npm test`に含まれる`tests/scheduler-all-day-range.test.ts`で確認する。
