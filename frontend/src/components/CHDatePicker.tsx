@@ -88,7 +88,7 @@ const toInternalDate = (date: Date | null) => date === null ? null : dayjs(date)
 /** Providerと日付形式を内部管理するcontrolledな日付入力。セクションのdraftはMUIに委ねる。 */
 const CHDatePicker = ({
     value, onChange, label, helperText, error, required, disabled, readOnly,
-    size = 'medium', fullWidth, minDate, locale = 'en', dateFormat = 'locale',
+    size = 'medium', fullWidth, minDate, locale = 'ja', dateFormat = 'locale',
     id, name, autoFocus, onEditComplete, onSelectionConfirm, className, style, 'aria-label': ariaLabel, 'aria-describedby': describedBy,
 }: CHDatePickerProps) => {
     const generatedId = useId();
