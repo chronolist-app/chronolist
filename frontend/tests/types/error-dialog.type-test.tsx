@@ -1,4 +1,17 @@
 import type { ErrorDialogAction, RecoveryResult } from '../../src/components/error-dialog/types';
+import { useErrorDialog } from '../../src/components/error-dialog/use-error-dialog';
+
+type PublicApi = ReturnType<typeof useErrorDialog>;
+const checkPublicApi = (api: PublicApi) => {
+    api.showError({ title: '重大エラー', description: '復旧してください', actions: [{ id: 'reload', label: '再読み込み', type: 'reload' }] });
+    // @ts-expect-error 無条件に閉じる操作は公開しない
+    api.close();
+    // @ts-expect-error 無条件に解除する操作は公開しない
+    api.dismiss();
+    // @ts-expect-error 説明は必須
+    api.showError({ title: '重大エラー' });
+};
+void checkPublicApi;
 
 const sync: ErrorDialogAction = { id: 'sync', label: '復旧', type: 'recover', run: () => ({ success: true }) };
 const asyncAction: ErrorDialogAction = { id: 'async', label: '復旧', type: 'recover', run: async () => ({ success: false, message: '再試行してください' }) };
