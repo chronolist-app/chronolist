@@ -351,7 +351,7 @@ import CHTypography from "@/components/CHTypography";
 
 ### Editableの文字表示
 
-EditableText / EditableDateText / EditableTimeText / EditableNumberTextは表示にCHTypographyを使います。
+EditableText / EditableDateText / EditableNumberTextは表示にCHTypographyを使います。
 公開propsは既存のvalue / onChange（日付はminDateも）に加え、`variant?: CHTypographyVariant`、
 `as?: CHTypographyElement`、`style?: React.CSSProperties`、`className?: string`です。
 variant省略時の表示はbody / pです。asは表示側のHTML要素を指定します。
@@ -541,24 +541,34 @@ nullは空値、Invalid Dateは解析不能値として通知されます。親�
 
 | Props | 契約 |
 | --- | --- |
-| mode | `datetime`（既定）または`date` |
+| mode | `datetime`（既定）、`date`、`time` |
+| onEditComplete | 編集確定時に最新の`Date \| null`を一度通知する。保存可否の判断は利用側で行う |
+| autoFocus | マウント時に最初の編集セクションへフォーカスする |
+| className / style | 標準ReactのclassName / CSSProperties。入力欄のルートへ適用する |
 | label / helperText | ReactNode。ラベル・補助文を入力グループに関連付ける |
-| format | `YYYY`、`MM`、`DD`、`HH`、`hh`、`mm`、`A`と区切り文字。`HH`は24時間、`hh`と`A`は12時間表示 |
 | required / disabled / readOnly / error | 必須表示・操作禁止・読取専用・エラー表示。error未指定では解析エラーを内部表示 |
 | size / fullWidth | `small` / `medium`（既定）、親幅に合わせる指定 |
 | id / name | 入力の識別子・フォーム名。id省略時は自動生成 |
 | aria-label / aria-labelledby / aria-describedby | 入力グループの名前・説明。補助文IDは内部で説明に追加 |
 
-表示の既定は英語ロケールの日付`MM/DD/YYYY`、日時`MM/DD/YYYY hh:mm A`です。
-例えば`format="YYYY/MM/DD HH:mm"`で24時間表示にできます。
-秒・タイムゾーン・任意プラグインの書式は公開契約に含みません。
+日付順・12/24時間表示・操作文言は内部の`date-time-picker-locale.ts`にある
+`useDateTimePickerLocale`一か所で決定します。現在は`ja`で日付`YYYY/MM/DD`、時刻は24時間表示です。
+利用側にlocaleやformatは公開せず、将来の取得元変更もこの内部hookで行います。
+秒・タイムゾーン・任意書式は公開契約に含みません。
 MUIの`sx`、`slots`、`slotProps`、非制御の`defaultValue`は公開しません。
 
 ブラウザのローカル日時を内部Dayjsへ変換し、UTC変換やISO文字列化は行いません。
 日時モードは値の非表示の秒・ミリ秒を単なる再描画で切り捨てません。
 日付のみモードは既存値の時刻を保持し、空値からの入力はローカル午前0時になります。
+時刻のみモードは既存値の日付を保持します。空値はnullのまま扱うため、
+利用側は編集開始時に日付を含む有効なDateを渡します。24:00専用の入力・元表記保持は行いません。
 APIの文字列化は利用側の責務です。Dayjsを持つ既存フォームでは
 `value={start?.toDate() ?? null}`、通知時に`next === null ? null : dayjs(next)`として境界で変換します。
+
+`onChange`は編集中の値通知、`onEditComplete`は欄外blur、閉じたPickerでのEnter/Escape、
+明示的な選択確定の通知です。キー確定後のblurでは重複通知しません。
+Popup内へのフォーカス移動や閉じるだけの操作では確定せず、PopupのEscapeはPopupだけを閉じます。
+空・不正値も確定通知されるため、保存時の検証は利用側で行います。
 
 開発用Viteの`/e2e/chdatetimepicker.html`に日時、日付のみ、空、必須、無効、
 読取専用、エラー、長い補助文、親からの値変更・再描画と通知値をまとめています。
@@ -572,11 +582,17 @@ npm run test:e2e -- e2e/chdatetimepicker.spec.ts
 型検査は公開Propsの受入・拒否、ブラウザ検証は1280px／Asia/Tokyoの状態とキーボード、
 375pxのモバイル選択・表示、America/New_Yorkのローカル値保持を役割別に確認します。
 
-代表導入先は`src/feature/schesuler/hooks/modal.tsx`の予定作成モーダルにある
-通常予定の開始日時（Start Date & Time）です。フォームはDayjsを保持し、開始欄との境界だけで
-Dateへ変換します。nullとInvalid Dateはフォームへ戻し、保存時の既存検証で拒否します。
-開始欄はrenderヘルパーの直接呼出しで描画し、親の値・エラー更新時にも入力を保持します。
-終日の開始日・終了日はCHDatePickerを利用します。通常予定の終了日時は既存のDateTimePicker、SidePanelの日付編集はEditableDateText内のCHDatePickerを利用します。
+Schedulerの予定作成モーダル（`src/feature/schesuler/hooks/modal.tsx`）では、
+通常予定の開始・終了日時に利用します。フォームはDayjsを保持し、各欄との境界でDateへ変換します。
+nullとInvalid Dateはフォームへ戻し、保存時の既存検証で拒否します。
+各欄はrenderヘルパーの直接呼出しで描画し、親の値・エラー更新時にも入力を保持します。
+終日の開始日・終了日はCHDatePickerを利用します。Scheduler外側のLocalizationProviderは不要です。
+SidePanelの通常予定はEditableDateTimeText経由で日付・時刻を独立編集し、有効な確定値だけを保存します。
+Timeは選択予定のclientIdをkeyとして編集状態を分離し、予定切替で未確定draftを破棄します。
+終日予定の日付編集はEditableDateText内のCHDatePickerを利用します。
+ToDo登録・詳細のDATETIMEもCHDateTimePickerを利用し、`due-datetime-picker.ts`で
+DueDate / DueTimeとローカルDateを変換します。登録は登録操作時、詳細は有効な編集確定時に保存し、
+タスク・期日種別の切替で古いdraftが別の保存先へ渡ることを防ぎます。
 保存時は既存の`values2event`、`registerEvent`、`toDateTimeString`がローカル日時を
 タイムゾーンなしのAPI文字列へ変換し、終日切替は既存の範囲変換を使用します。
 
@@ -591,7 +607,7 @@ npm run test:e2e -- e2e/chdatetimepicker-migration.spec.ts
 
 ## CHDatePicker
 
-ToDo詳細・登録のDATED欄もCHDatePickerを使います。DATETIMEのnative date + timeはCHRON-214の対象です。
+ToDo詳細・登録のDATED欄もCHDatePickerを使います。DATETIMEは上記CHDateTimePickerを使います。
 `feature/todolist/utils/due-date-picker.ts`でDate / DueDate / API文字列をローカル年月日として変換し、UTCパースを経由しません。
 詳細はonChangeでdraftだけを更新し、キーボードは範囲外blurまたは閉じた状態のEnter/Escape、カレンダーはonSelectionConfirmの明示選択で保存します。複数桁入力中の中間日付は保存しません。空欄は編集確定時だけ今日へ補完し、不正値は送信せず、同じ値の選択確定と後続blurでも再保存しません。
 ポップアップのEscape・キャンセル・閉じるだけでは選択確定せず、開く前のdraftへ戻します。入力欄のEscapeは編集確定です。
@@ -639,6 +655,6 @@ Dateはローカル年月日として読み、元のオブジェクトを変更�
 
 予定作成モーダルでは終日の開始日・終了日をCHDatePickerで描画する。フォームのstateは既存の`Dayjs | null`を保ち、この境界で`Date | null`へ変換し、通知値をDayjsへ戻す。不正値はInvalid Dateのまま保持し、空値・不正値とも既存validateで送信を抑止する。ラベルは`Start Date` / `End Date`、各欄のエラーはhelperText/errorへ渡し、訂正時はその欄のエラーだけを解除する。終了日のminDateは有効な開始日に限って渡し、開始日より前の終了日は既存validateでも送信を抑止する。終了欄は描画ヘルパーで直接描画し、親更新による再マウントを避けて連続入力のフォーカスを保つ。
 
-通常予定の開始日時はCHDateTimePickerを利用する。通常予定の終了日時は従来のDateTimePicker、SchedulerのLocalizationProviderを利用する。画面の終日終了日は当日を含む。保存時の`fromInclusiveAllDayRange`が翌日午前0時のexclusive endへ変換し、同日1月15日は`startDate=2026-01-15/endDate=2026-01-16`、15〜17日は`endDate=2026-01-18`となる。共通部品はこの保存変換を担当しない。
+通常予定の開始・終了日時はCHDateTimePickerを利用し、Scheduler外側のLocalizationProviderは不要。画面の終日終了日は当日を含む。保存時の`fromInclusiveAllDayRange`が翌日午前0時のexclusive endへ変換し、同日1月15日は`startDate=2026-01-15/endDate=2026-01-16`、15〜17日は`endDate=2026-01-18`となる。共通部品はこの保存変換を担当しない。
 
 専用環境で`npm run test:e2e -- e2e/chdatepicker.spec.ts --grep Scheduler`を実行すると、1280pxの開始日・終了日の連続入力、空/不正/開始日未満の終了日からの訂正・送信抑止、通常/終日切替、実API保存と再読込後の期間、375px/1280pxの既存欄との配置・Tab移動・カレンダー選択とフォーカス復帰を検証する。対象月へカレンダーを移動し、ホストの今日の日付には依存しない。範囲計算の境界例は`npm test`に含まれる`tests/scheduler-all-day-range.test.ts`で確認する。

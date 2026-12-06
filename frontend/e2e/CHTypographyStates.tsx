@@ -4,9 +4,7 @@ import CHTypography, { type CHTypographyVariant } from "../src/components/CHTypo
 import { useState } from "react";
 import EditableText from "../src/components/EditableText";
 import EditableDateText from "../src/components/EditableDateText";
-import EditableTimeText from "../src/components/EditableTimeText";
 import EditableNumberText from "../src/components/EditableNumberText";
-import { Time } from "../src/utils/time";
 
 const variants: CHTypographyVariant[] = ["pageTitle", "sectionTitle", "title", "body", "bodySmall", "caption", "displayTitle", "label"];
 
@@ -20,7 +18,6 @@ function EditableStates() {
         <output data-testid="edit-result">{result}</output>
         <div data-testid="edit-text"><EditableText value={external ? "変更後" : "文字"} onChange={value => setResult(`text:${value}`)} variant="inherit" as="span" className="editable-custom" style={style} /></div>
         <div data-testid="edit-date"><EditableDateText value={new Date(external ? "2026-02-04T00:00:00" : "2026-02-03T00:00:00")} minDate={new Date("2026-02-01T00:00:00")} onChange={value => setResult(`date:${value.getDate()}`)} className="editable-custom" style={style} /></div>
-        <div data-testid="edit-time"><EditableTimeText value={new Time(external ? "11:45" : "10:30")} onChange={value => setResult(`time:${value.toString()}`)} className="editable-custom" style={style} /></div>
         <div data-testid="edit-number"><EditableNumberText value={external ? 5 : 0} onChange={value => setResult(`number:${value}`)} className="editable-custom" style={style} /></div>
     </section>;
 }

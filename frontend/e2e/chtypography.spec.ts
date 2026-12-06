@@ -147,18 +147,16 @@ for (const width of [375, 1280]) {
     });
 }
 
-test('Editable4種の値同期・確定・入力書式', async ({ page }) => {
+test('Editable3種の値同期・確定・入力書式', async ({ page }) => {
     await page.goto('/e2e/chtypography.html');
     const result = page.getByTestId('edit-result');
     await expect(page.getByTestId('edit-number')).toHaveText('0');
     await page.getByRole('button', { name: '外部値変更' }).click();
     await expect(page.getByTestId('edit-text')).toHaveText('変更後');
     await expect(page.getByTestId('edit-number')).toHaveText('5');
-    await expect(page.getByTestId('edit-time')).toHaveText('11:45');
     for (const [kind, value, key, expected] of [
         ['text', '  前後空白  ', 'Enter', 'text:前後空白'],
         ['number', '0', 'Escape', 'number:0'],
-        ['time', '12:15', 'Enter', 'time:12:15'],
     ]) {
         const wrapper = page.getByTestId(`edit-${kind}`);
         await expect(wrapper.locator('.editable-custom')).toHaveCSS('font-size', '23px');
