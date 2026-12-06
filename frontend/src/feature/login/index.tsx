@@ -2,35 +2,51 @@ import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
 import CHTypography from "@/components/CHTypography";
 import { customizedFetch } from "@/utils/fetch";
+import { Box, IconButton, Stack } from "@mui/material";
 import axios from "axios";
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import React, { useCallback, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import logo from "@/assets/logo.png";
+import { useSnackbar } from "notistack";
 
+
+const LOGIN_ID_REQUIRED_MESSAGE = "ログインIDは必須です";
+const PASSWORD_ID_REQUIRED_MESSAGE = "パスワードは必須です"
 
 /** ログイン情報の入力と認証操作を表示する。 */
 const LoginPage = () => {
 
-    const [serchParams] = useSearchParams();
-
-    const [hasError, setHasError] = useState(() => serchParams.has("error"));
-    const hasLogout = serchParams.has("logout");
-
-    const [ loginId, setLoginId ] = useState<string>("");
-    const [ password, setPassword ] = useState<string>("");
     const nav = useNavigate();
+    const { enqueueSnackbar } = useSnackbar();
 
     const handleLogin = async () => {
-        setHasError(false);
+        
+        // バリデーション
+        // 空欄チェックのみ
+        if (formParams.loginId === "" || formParams.password === "") {
+            setFormParams((fp) => {
+                return {
+                    ...fp,
+                    helperTexts: {
+                        loginId: formParams.loginId === "" ? LOGIN_ID_REQUIRED_MESSAGE : undefined,
+                        password: formParams.password === "" ? PASSWORD_ID_REQUIRED_MESSAGE : undefined,
+                    }
+                };
+            });
+            return;
+        };
+
         console.log("---ログイン処理を開始----------------------------------------")
+        let errMessage: string | undefined;
         try {
             await customizedFetch({
                 url: "/login",
                 method: "POST",
                 data: {
-                    loginId,
-                    password,
+                    loginId: formParams.loginId,
+                    password: formParams.password,
                 },
-            })
+            });
 
             // ログイン成功時処理
             console.log("ログイン成功");
@@ -42,33 +58,106 @@ const LoginPage = () => {
 
                 // 入力値によるエラー
                 if (status === 401) {
-                    console.log("ログインIDまたはパスワードが不正です");
-                    setHasError(true);
+                    errMessage = "ログインIDまたはパスワードが不正です";
+                    console.log(errMessage);
                 }
             } else {
-                console.log("不明なエラー");
+                errMessage = "不明なエラーが生じました";
+                console.log(errMessage);
             }
         }
+        if (errMessage) {
+            enqueueSnackbar(errMessage, { variant: "error" })
+        };
         console.log("---ログイン処理を終了----------------------------------------")
     }
-    
+
+    interface FormParams {
+        loginId: string;
+        password: string;
+        helperTexts: {
+            loginId?: string,
+            password?: string,
+        }
+    };
+
+    const [formParams, setFormParams] = useState<FormParams>({
+        loginId: "",
+        password: "",
+        helperTexts: {},
+    });
+
+    const handleChangeLoginId = useCallback<React.ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>>(
+        (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            const processedText = e.target.value.trim();
+            setFormParams((fp) => {
+                return {
+                    ...fp,
+                    loginId: processedText,
+                    helperTexts: {
+                        ...fp.helperTexts,
+                        loginId: undefined,
+                    },
+                };
+            });
+        },
+        [setFormParams]
+    );
+
+    const handleChangePassword = useCallback<React.ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>>(
+        (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            setFormParams((fp) => {
+                return {
+                    ...fp,
+                    password: e.target.value.trim(),
+                    helperTexts: {
+                        ...fp.helperTexts,
+                        password: undefined,
+                    },
+                };
+            })
+        },
+        [setFormParams]
+    );
+
     return (
-        <>
-            <h1><CHTypography as="span" variant="inherit">ログイン画面</CHTypography></h1>
+        <Stack direction={"column"} alignItems={"center"} justifyContent={"center"} spacing={1}>
 
-            {hasError && (<div role="alert" style={{color: "red"}}><CHTypography as="span" variant="inherit">ログインIDまたはパスワードが違います</CHTypography></div>)}
-            {hasLogout && (<div style={{color: "blue"}}><CHTypography as="span" variant="inherit">ログアウトしました</CHTypography></div>)}
+            <IconButton sx={{height: "30vh", width: "auto"}} onClick={() => {nav("/")}}>
+                <Box
+                    component={"img"}
+                    src={logo}
+                    alt="LogoImage"
+                    sx={{ height: "100%", width: "auto" }}
+                />
+            </IconButton>
 
-            <form>
-                <div>
-                    <CHTextField label="ログインID" type="text" name="login_id" value={loginId} required onChange={(e) => setLoginId(e.target.value)} />
-                </div>
-                <div>
-                    <CHTextField label="パスワード" type="password" name="password" value={password} required onChange={(e) => setPassword(e.target.value)} />
-                </div>
-                <CHButton onClick={handleLogin} label="APIログイン" />
-            </form>
-        </>
+            <CHTypography variant="pageTitle">ログイン</CHTypography>
+
+            <CHTextField
+                label="ログインID"
+                value={formParams.loginId}
+                type={"text"}
+                onChange={handleChangeLoginId}
+                helperText={formParams.helperTexts.loginId}
+                error={formParams.helperTexts.loginId ? true : false}
+            />
+
+            <CHTextField
+                label="パスワード"
+                value={formParams.password}
+                type={"password"}
+                onChange={handleChangePassword}
+                helperText={formParams.helperTexts.password}
+                error={formParams.helperTexts.password ? true : false}
+            />
+
+            <CHButton
+                label="ログイン"
+                size={"md"}
+                onClick={handleLogin}
+            />
+        </Stack>
     )
 }
 
