@@ -1,6 +1,111 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, requestFromBrowser } from './fixtures';
 
+/** 年を跨ぐ通常予定を実APIで作り、SidePanelを開く。 */
+async function openSidePanel(page: Page, apiBaseURL: string) {
+    await page.clock.setFixedTime(new Date('2026-12-02T09:00:00+09:00'));
+    expect((await requestFromBrowser(page, apiBaseURL, '/scheduler/register', {
+        title: 'SidePanel日時の独立編集', kind: 'DATED', color: 'BLUE', memo: null,
+        startAt: '2026-12-31T23:00:00', endAt: '2027-01-01T01:00:00', startDate: null, endDate: null,
+    })).ok).toBeTruthy();
+    await page.goto('/scheduler');
+    await page.locator('.fc-event').filter({ hasText: 'SidePanel日時の独立編集' }).first().click();
+    await expect(page.getByRole('heading', { name: 'SidePanel日時の独立編集', exact: true })).toBeVisible();
+}
+
+test.describe('SidePanel日時', () => {
+    test.use({ timezoneId: 'Asia/Tokyo' });
+    test('1280pxで日付・時刻の独立編集と有効な確定だけを一度保存する', async ({ page, account, environment }) => {
+        void account;
+        await page.setViewportSize({ width: 1280, height: 1000 });
+        await openSidePanel(page, environment.apiBaseURL);
+        const updates: Record<string, unknown>[] = [];
+        page.on('request', request => {
+            if (request.url().endsWith('/api/scheduler/update') && request.method() === 'PUT') updates.push(request.postDataJSON());
+        });
+        const date = page.getByRole('group', { name: '日付', exact: true });
+        const time = page.getByRole('group', { name: '時刻', exact: true });
+        /** Enter後に欄外へ移動し、PUT応答と編集終了の双方を待つ。 */
+        const complete = async (field: Locator) => {
+            const saved = page.waitForResponse(response => response.url().endsWith('/api/scheduler/update') && response.request().method() === 'PUT');
+            await field.getByRole('spinbutton').first().press('Enter');
+            expect((await saved).ok()).toBeTruthy();
+            await page.getByRole('checkbox', { name: '終日', exact: true }).focus();
+            await expect(field).toHaveCount(0);
+        };
+        await page.getByText('2026/12/31', { exact: true }).dblclick();
+        await expect(date.getByRole('spinbutton').first()).toBeFocused();
+        await setSection(date, 'Day', '30');
+        expect(updates).toHaveLength(0);
+        await complete(date);
+        expect(updates).toHaveLength(1);
+        expect(updates[0]).toEqual(expect.objectContaining({ startAt: '2026-12-30T23:00:00', endAt: '2027-01-01T01:00:00' }));
+        await page.getByText('01:00', { exact: true }).dblclick();
+        await expect(time.getByRole('spinbutton').first()).toBeFocused();
+        await setSection(time, 'Hours', '02');
+        expect(updates).toHaveLength(1);
+        await complete(time);
+        expect(updates).toHaveLength(2);
+        expect(updates[1]).toEqual(expect.objectContaining({ startAt: '2026-12-30T23:00:00', endAt: '2027-01-01T02:00:00' }));
+        // 開始時刻の空欄と、終了日の解析不能値は元の表示へ戻す。
+        await page.getByText('23:00', { exact: true }).dblclick();
+        await time.getByRole('spinbutton', { name: '時間', exact: true }).press('Delete');
+        await time.getByRole('spinbutton', { name: '分', exact: true }).press('Enter');
+        await expect(page.getByText('23:00', { exact: true })).toBeVisible();
+        await page.getByText('2027/01/01', { exact: true }).dblclick();
+        await setSection(date, 'Month', '02');
+        await setSection(date, 'Day', '30');
+        await date.getByRole('spinbutton', { name: '年', exact: true }).press('Enter');
+        await expect(page.getByText('2027/01/01', { exact: true })).toBeVisible();
+        expect(updates).toHaveLength(2);
+        await page.reload();
+        await page.locator('.fc-event').filter({ hasText: 'SidePanel日時の独立編集' }).first().click();
+        await expect(page.getByText('2026/12/30', { exact: true })).toBeVisible();
+        await expect(page.getByText('02:00', { exact: true })).toBeVisible();
+        const stored = await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/getEvents/2026-12-01/2027-01-03');
+        expect(stored.ok).toBeTruthy();
+        expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({
+            title: 'SidePanel日時の独立編集', kind: 'DATED', startAt: '2026-12-30T23:00:00', endAt: '2027-01-01T02:00:00', startDate: null, endDate: null,
+        })]));
+    });
+
+    test('375pxで終日ラベル・矢印・終了欄と編集開始の配置を維持する', async ({ page, account, environment }) => {
+        void account;
+        await page.setViewportSize({ width: 375, height: 1000 });
+        await openSidePanel(page, environment.apiBaseURL);
+        const startText = page.getByText('2026/12/31', { exact: true });
+        const endText = page.getByText('2027/01/01', { exact: true });
+        const startRow = startText.locator('..');
+        const endRow = endText.locator('..');
+        const startBox = (await startRow.boundingBox())!;
+        const endBox = (await endRow.boundingBox())!;
+        const arrow = (await page.getByTestId('ArrowDownwardIcon').boundingBox())!;
+        const label = (await page.getByText('終日', { exact: true }).boundingBox())!;
+        expect(label.y + label.height).toBeLessThanOrEqual(startBox.y);
+        expect(startBox.y + startBox.height + 7).toBeLessThanOrEqual(arrow.y);
+        expect(arrow.y + arrow.height + 7).toBeLessThanOrEqual(endBox.y);
+        expect(Math.abs(startBox.x - endBox.x)).toBeLessThan(2);
+        expect(Math.abs(startBox.width - endBox.width)).toBeLessThan(2);
+        for (const box of [startBox, endBox, arrow, label]) {
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(375);
+        }
+        await startText.dblclick();
+        const picker = page.getByRole('group', { name: '日付', exact: true });
+        await expect(picker.getByRole('spinbutton').first()).toBeFocused();
+        await expect(picker.getByRole('spinbutton').first()).toHaveCSS('font-size', '16px');
+        const input = (await picker.boundingBox())!;
+        const timeText = (await page.getByText('23:00', { exact: true }).boundingBox())!;
+        const editedArrow = (await page.getByTestId('ArrowDownwardIcon').boundingBox())!;
+        for (const box of [input, timeText]) {
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(375);
+            expect(box.y + box.height + 7).toBeLessThanOrEqual(editedArrow.y);
+        }
+        expect(input.x + input.width + 7).toBeLessThanOrEqual(timeText.x);
+    });
+});
+
 /** 日時セクションをキーボードから入力する。 */
 async function setSection(field: Locator, name: string, value: string) {
     const translated = { Year: '年', Month: '月', Day: '日', Hours: '時間', Minutes: '分' }[name];

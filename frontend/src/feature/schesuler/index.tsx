@@ -6,8 +6,6 @@ import SelectedCalendarEventContext from "./components/contexts/selected-event"
 import Calendar from "./components/calendar";
 
 import { Box, Stack } from "@mui/material";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import SidePanel from "./components/SidePanel/SidePanel";
 import updateCalendarEvent from "./api/update";
 
@@ -44,12 +42,10 @@ const SchedulerPage = () => {
         <>
             <CalendarEventsContext value={{events, setEvents, updateEvent}} >
                 <SelectedCalendarEventContext value={{eventClientId: selectedEventId, setEventClientId: setSelectedEventId}} >
-                    <LocalizationProvider dateAdapter={AdapterDayjs}>
-                        <Stack sx={{ height: "100%", width: "100%", minHeight: 0, flexShrink: 0, border: "1px solid red", alignItems: "stretch" }} direction={{ xs: "column", md: "row" }}>
-                            {DynamicCalendar}
-                            {DynamicSidePanel}
-                        </Stack>
-                    </LocalizationProvider>
+                    <Stack sx={{ height: "100%", width: "100%", minHeight: 0, flexShrink: 0, border: "1px solid red", alignItems: "stretch" }} direction={{ xs: "column", md: "row" }}>
+                        {DynamicCalendar}
+                        {DynamicSidePanel}
+                    </Stack>
                 </SelectedCalendarEventContext>
             </CalendarEventsContext>
         </>

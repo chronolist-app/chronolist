@@ -351,7 +351,7 @@ import CHTypography from "@/components/CHTypography";
 
 ### Editableの文字表示
 
-EditableText / EditableDateText / EditableTimeText / EditableNumberTextは表示にCHTypographyを使います。
+EditableText / EditableDateText / EditableNumberTextは表示にCHTypographyを使います。
 公開propsは既存のvalue / onChange（日付はminDateも）に加え、`variant?: CHTypographyVariant`、
 `as?: CHTypographyElement`、`style?: React.CSSProperties`、`className?: string`です。
 variant省略時の表示はbody / pです。asは表示側のHTML要素を指定します。
