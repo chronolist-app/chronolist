@@ -147,6 +147,7 @@ const SidePanel: FC = () => {
                     onDelete={handleDelete}
                 />
                 <Time
+                    key={targetCalendarEvent?.clientId}
                     kind={targetCalendarEvent?.kind || "DATED"}
                     start={targetCalendarEvent?.startAt || targetCalendarEvent?.startDate || new Date()}
                     end={targetCalendarEvent?.endDate

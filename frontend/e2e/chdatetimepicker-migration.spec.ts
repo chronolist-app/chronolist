@@ -69,6 +69,57 @@ test.describe('SidePanel日時', () => {
         })]));
     });
 
+    for (const mode of ['time', 'date'] as const) {
+        test(`予定切替で${mode === 'time' ? '時刻' : '同一日時・別IDの日付'}draftを別予定へ保存しない`, async ({ page, account, environment }) => {
+            void account;
+            await page.setViewportSize({ width: 1280, height: 1000 });
+            await page.clock.setFixedTime(new Date('2026-12-02T09:00:00+09:00'));
+            const a = { title: '切替元A', kind: 'DATED', color: 'BLUE', memo: null,
+                startAt: '2026-12-20T10:00:00', endAt: '2026-12-20T11:00:00', startDate: null, endDate: null };
+            const b = { ...a, title: '切替先B', ...(mode === 'time' ? {
+                startAt: '2026-12-25T14:00:00', endAt: '2026-12-25T15:00:00',
+            } : {}) };
+            for (const event of [a, b]) {
+                expect((await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/register', event)).ok).toBeTruthy();
+            }
+            const initial = await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/getEvents/2026-12-01/2027-01-03');
+            expect(initial.ok).toBeTruthy();
+            const events = initial.body as { id: number; title: string }[];
+            const aId = events.find(event => event.title === a.title)!.id;
+            const bId = events.find(event => event.title === b.title)!.id;
+            expect(aId).not.toBe(bId);
+            await page.goto('/scheduler');
+            await page.locator('.fc-event').filter({ hasText: a.title }).first().click();
+            await expect(page.getByRole('heading', { name: a.title, exact: true })).toBeVisible();
+            const updates: Record<string, unknown>[] = [];
+            page.on('request', request => {
+                if (request.url().endsWith('/api/scheduler/update') && request.method() === 'PUT') updates.push(request.postDataJSON());
+            });
+            await page.getByText(mode === 'time' ? '10:00' : '2026/12/20', { exact: true }).first().dblclick();
+            const editor = page.getByRole('group', { name: mode === 'time' ? '時刻' : '日付', exact: true });
+            await setSection(editor, mode === 'time' ? 'Minutes' : 'Day', mode === 'time' ? '35' : '21');
+            expect(updates).toHaveLength(0);
+            await page.locator('.fc-event').filter({ hasText: b.title }).first().click();
+            await expect(page.getByRole('heading', { name: b.title, exact: true })).toBeVisible();
+            // クリックのblurでAが確定する場合も、保存先はAだけでなければならない。
+            expect(updates.length).toBeLessThanOrEqual(1);
+            for (const update of updates) expect(update.id).toBe(aId);
+            const confirmedBeforeSwitch = updates.length;
+            // 旧実装で残ったeditorにもEnterを送り、誤保存そのものを検出する。
+            const staleEditor = await editor.count();
+            if (staleEditor) await editor.getByRole('spinbutton').first().press('Enter');
+            else await page.keyboard.press('Enter');
+            await page.getByRole('checkbox', { name: '終日', exact: true }).focus();
+            const stored = await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/getEvents/2026-12-01/2027-01-03');
+            expect(stored.ok).toBeTruthy();
+            expect.soft(staleEditor).toBe(0);
+            await expect(page.getByText(mode === 'time' ? '14:00' : '2026/12/20', { exact: true }).first()).toBeVisible();
+            expect(updates).toHaveLength(confirmedBeforeSwitch);
+            expect(updates.filter(update => update.id === bId)).toHaveLength(0);
+            expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ ...b, id: bId })]));
+        });
+    }
+
     test('375pxで終日ラベル・矢印・終了欄と編集開始の配置を維持する', async ({ page, account, environment }) => {
         void account;
         await page.setViewportSize({ width: 375, height: 1000 });
