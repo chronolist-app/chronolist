@@ -39,10 +39,10 @@ export async function createAccount(page: Page, apiBaseURL: string): Promise<Acc
 /** 認証状態を使い回さず、ログイン画面から実 API にログインする。 */
 export async function loginThroughUi(page: Page, baseURL: string, apiBaseURL: string, account: Account) {
     if (page.url() !== `${baseURL}/login`) await page.goto(`${baseURL}/login`);
-    await page.locator('input[name="login_id"]').fill(account.loginId);
-    await page.locator('input[name="password"]').fill(account.password);
+    await page.getByLabel('ログインID', { exact: true }).fill(account.loginId);
+    await page.getByLabel('パスワード', { exact: true }).fill(account.password);
     const loggedIn = page.waitForResponse(response => response.url() === `${apiBaseURL}/api/login` && response.request().method() === 'POST');
-    await page.getByRole('button', { name: 'APIログイン', exact: true }).click();
+    await page.getByRole('button', { name: 'ログイン', exact: true }).click();
     expect((await loggedIn).ok(), 'ブラウザでログインできる').toBeTruthy();
     await expect(page).toHaveURL(`${baseURL}/`);
 }

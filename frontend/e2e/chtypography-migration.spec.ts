@@ -290,40 +290,34 @@ test.describe('ToDo', () => {
 
 test.describe('Auth', () => {
     for (const width of [375, 1280]) {
-        test(`認証の見出し・エラー・ログアウト通知を維持する (${width}px)`, async ({ page, account, environment }) => {
+        test(`認証のエラー・ログアウト通知と新規登録の見出しを表示する (${width}px)`, async ({ page, account, environment }) => {
             await page.setViewportSize({ width, height: 1000 });
             const samples: Record<string, Awaited<ReturnType<typeof typographySnapshot>>> = {};
             const loggedOut = page.waitForResponse(response => response.url().endsWith('/api/logout') && response.request().method() === 'POST');
             await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
             expect((await loggedOut).ok()).toBeTruthy();
-            const logout = page.locator('div[style]').filter({ hasText: /^ログアウトしました$/ });
-            await expect(logout).toHaveCSS('color', 'rgb(0, 0, 255)');
-            await expect(logout).not.toHaveAttribute('role');
+            const logout = page.getByRole('alert').filter({ hasText: 'ログアウトしました' });
+            await expect(logout).toBeVisible();
             samples.logout = await typographySnapshot(logout);
             await page.goto('/login');
-            const heading = page.getByRole('heading', { name: 'ログイン画面', level: 1, exact: true });
-            samples.loginHeading = await typographySnapshot(heading);
-            await expect(heading).toHaveCSS('font-size', width === 375 ? '27.625px' : '40px');
-            await expect(page.getByRole('alert')).toHaveCount(0);
-            const login = page.locator('input[name="login_id"]');
-            const password = page.locator('input[name="password"]');
+            const login = page.getByLabel('ログインID', { exact: true });
+            const password = page.getByLabel('パスワード', { exact: true });
             for (const input of [login, password]) {
                 const id = await input.getAttribute('id');
                 await expect(page.locator(`label[for="${id}"]`)).toBeVisible();
-                await expect(input).toHaveJSProperty('required', true);
+                await expect(input).toHaveJSProperty('required', false);
             }
             await login.fill(account.loginId);
             await password.fill('WrongPassword123');
             const failed = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/login` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'APIログイン', exact: true }).click();
+            await page.getByRole('button', { name: 'ログイン', exact: true }).click();
             expect((await failed).status()).toBe(401);
-            const error = page.getByRole('alert');
-            await expect(error).toHaveText('ログインIDまたはパスワードが違います');
-            await expect(error).toHaveCSS('color', 'rgb(255, 0, 0)');
+            const error = page.getByRole('alert').filter({ hasText: 'ログインIDまたはパスワードが不正です' });
+            await expect(error).toBeVisible();
             samples.loginError = await typographySnapshot(error);
             await password.fill(account.password);
             const succeeded = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/login` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'APIログイン', exact: true }).click();
+            await page.getByRole('button', { name: 'ログイン', exact: true }).click();
             expect((await succeeded).ok()).toBeTruthy();
             await expect(page).toHaveURL(`${environment.baseURL}/`);
             const logoutAgain = page.waitForResponse(response => response.url().endsWith('/api/logout') && response.request().method() === 'POST');

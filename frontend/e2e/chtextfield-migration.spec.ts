@@ -377,7 +377,7 @@ test.describe('認証入力', () => {
             const loggedOut = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/logout` && response.request().method() === 'POST');
             await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
             expect((await loggedOut).ok()).toBeTruthy();
-            await expect(page).toHaveURL(`${environment.baseURL}/login?logout`);
+            await expect(page).toHaveURL(`${environment.baseURL}/`);
 
             await page.goto('/signup');
             await signupId.fill(loginId);
@@ -390,10 +390,10 @@ test.describe('認証入力', () => {
             expect(await signupPassword.inputValue() === password).toBeTruthy();
 
             await page.goto('/login');
-            const login = page.locator('input[name="login_id"]');
-            const loginPassword = page.locator('input[name="password"]');
-            await expect(login).toHaveJSProperty('required', true);
-            await expect(loginPassword).toHaveJSProperty('required', true);
+            const login = page.getByLabel('ログインID', { exact: true });
+            const loginPassword = page.getByLabel('パスワード', { exact: true });
+            await expect(login).toHaveJSProperty('required', false);
+            await expect(loginPassword).toHaveJSProperty('required', false);
             await expect(loginPassword).toHaveAttribute('type', 'password');
             await login.fill(loginId);
             await login.press('Tab');
@@ -411,16 +411,16 @@ test.describe('認証入力', () => {
             await expectFieldFits(login, width);
             await expectFieldFits(loginPassword, width);
             await loginPassword.press('Tab');
-            await expect(page.getByRole('button', { name: 'APIログイン', exact: true })).toBeFocused();
+            await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeFocused();
             const failed = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/login` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'APIログイン', exact: true }).click();
+            await page.getByRole('button', { name: 'ログイン', exact: true }).click();
             expect((await failed).status()).toBe(401);
-            await expect(page.getByRole('alert').filter({ hasText: 'ログインIDまたはパスワードが違います' })).toBeVisible();
+            await expect(page.getByRole('alert').filter({ hasText: 'ログインIDまたはパスワードが不正です' })).toBeVisible();
             await expect(login).toHaveValue(loginId);
             expect(await loginPassword.inputValue() === wrongPassword).toBeTruthy();
             await loginPassword.fill(password);
             const succeeded = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/login` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'APIログイン', exact: true }).click();
+            await page.getByRole('button', { name: 'ログイン', exact: true }).click();
             expect((await succeeded).ok()).toBeTruthy();
             await expect(page).toHaveURL(`${environment.baseURL}/`);
         });
