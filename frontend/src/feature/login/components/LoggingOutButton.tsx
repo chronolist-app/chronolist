@@ -3,6 +3,7 @@ import axios from "@/utils/axios";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getApiNotice, notifyApiNotice } from "@/utils/apiNotice"
+import { useSnackbar } from "notistack";
 
 /**
  * ログアウト処理を行うための関数及び処理中であるかどうかを示す値を返すフック
@@ -12,13 +13,15 @@ import { getApiNotice, notifyApiNotice } from "@/utils/apiNotice"
 const useLogout = () => {
     
     const nav = useNavigate();
+    const { enqueueSnackbar } = useSnackbar();
     const [isLoggingOut, setLoggingOut] = useState(false);
 
     const logout = async () => {
         setLoggingOut(true);
         try {
             await axios.post("logout");
-            nav("/login?logout");
+            enqueueSnackbar("ログアウトしました", {variant: "success"})
+            nav("/");
         } catch {
             if (!getApiNotice()) notifyApiNotice("ログアウトできませんでした。もう一度お試しください。");
         } finally {
