@@ -10,6 +10,8 @@ import CHDropdown from "@/components/CHDropdown";
 import CommonTaskDetailDisplayClassNames from "./common-class-names";
 import CHTypography from "@/components/CHTypography";
 import CHDatePicker from "@/components/CHDatePicker";
+import CHDateTimePicker from "@/components/CHDateTimePicker";
+import { dueDateTimeToPickerValue, pickerValueToDueDateTime } from "../../utils/due-datetime-picker";
 import { dueDateToPickerValue, pickerValueToDueDate } from "../../utils/due-date-picker";
 
 /** タスクごとのdraftを保ち、外部の期日変更だけを同期する。 */
@@ -42,6 +44,34 @@ const DatedInput = ({ value, onSave, onDraftChange }: {
 };
 
 
+/** DATETIMEのdraftと送信済み値をタスク単位で保持する。 */
+const DateTimeInput = ({ dueDate, dueTime, onSave, onDraftChange }: {
+    dueDate: DueDate | null,
+    dueTime: DueTime | null,
+    onSave: (value: Date) => void,
+    onDraftChange: (value: Date | null) => void,
+}) => {
+    const external = dueDate?.toString() + '/' + dueTime?.toString();
+    const [previous, setPrevious] = useState(external);
+    const [draft, setDraft] = useState(() => dueDateTimeToPickerValue(dueDate, dueTime));
+    const sentValue = useRef(external);
+    if (previous !== external) {
+        setPrevious(external);
+        setDraft(dueDateTimeToPickerValue(dueDate, dueTime));
+        sentValue.current = external;
+    }
+    return <CHDateTimePicker aria-label="期日の日時" value={draft} className="m-1"
+        onChange={value => { setDraft(value); onDraftChange(value); }}
+        onEditComplete={value => {
+            if (value === null || !Number.isFinite(value.getTime())) return;
+            const converted = pickerValueToDueDateTime(value);
+            const next = converted.dueDate.toString() + '/' + converted.dueTime.toString();
+            if (next === sentValue.current) return;
+            sentValue.current = next;
+            onSave(value);
+        }} />;
+};
+
 // 期日要素固有のクラス名
 const TASK_DETAIL_DISPLAY_DUE_CLASS_TAG = "task-detail-display-due";
 // 期日要素が持つクラス群
@@ -59,6 +89,7 @@ const Due = () => {
     const selectedTask = tasks.find(task => task.id === selectedTaskId);
     const activeTask = useRef(selectedTask);
     const pendingDraft = useRef<{ taskId: number, value: Date | null, baseDate: string | null } | null>(null);
+    const pendingDateTime = useRef<{ taskId: number, value: Date | null, baseValue: string } | null>(null);
     // 遅延した編集確定は、コミット済みの最新タスクと種別で判断する。
     useLayoutEffect(() => {
         const pending = pendingDraft.current;
@@ -75,6 +106,19 @@ const Due = () => {
                 }
             }
         }
+        const pendingTime = pendingDateTime.current;
+        if (pendingTime && pendingTime.taskId !== selectedTaskId) {
+            pendingDateTime.current = null;
+            const previousTask = tasks.find(task => task.id === pendingTime.taskId);
+            if (previousTask?.dueKind === DueKindEnum.DATETIME && pendingTime.value !== null
+                && Number.isFinite(pendingTime.value.getTime())
+                && previousTask.dueDate?.toString() + '/' + previousTask.dueTime?.toString() === pendingTime.baseValue) {
+                const next = pickerValueToDueDateTime(pendingTime.value);
+                if (next.dueDate.toString() + '/' + next.dueTime.toString() !== pendingTime.baseValue) {
+                    updateTask({ ...previousTask, ...next }, true);
+                }
+            }
+        }
         activeTask.current = selectedTask;
     });
 
@@ -82,6 +126,7 @@ const Due = () => {
         if (!selectedTask) return;
         activeTask.current = undefined;
         pendingDraft.current = null;
+        pendingDateTime.current = null;
         switch (dueKind) {
             case DueKindEnum.NONE:
                 updateTask({...selectedTask, dueKind, dueDate: null, dueTime: null}, true);
@@ -93,16 +138,6 @@ const Due = () => {
                 updateTask({...selectedTask, dueKind, dueDate: new DueDate(), dueTime: new DueTime()}, true);
                 return;
         }
-    };
-
-    const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        if (!selectedTask) return;
-        updateTask({...selectedTask, dueDate: new DueDate(event.target.value)}, true);
-    };
-
-    const handleTimeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        if (!selectedTask) return;
-        updateTask({...selectedTask, dueTime: new DueTime(event.target.value)}, true);
     };
 
     return (
@@ -125,24 +160,18 @@ const Due = () => {
                     pendingDraft.current = null;
                     updateTask({ ...current, dueDate }, true);
                 }} />}
-            <input
-                type="date"
-                defaultValue={selectedTask && selectedTask.dueDate ? selectedTask.dueDate.toString() : undefined}
-                className={classNames(
-                    selectedTask?.dueKind === DueKindEnum.DATETIME || "d-none",
-                    "m-1",
-                )}
-                onChange={handleDateChange}
-            />
-            <input
-                type="time"
-                defaultValue={selectedTask && selectedTask.dueTime ? selectedTask.dueTime.toString() : undefined}
-                className={classNames(
-                    selectedTask?.dueKind === DueKindEnum.DATETIME || "d-none",
-                    "m-1",
-                )}
-                onChange={handleTimeChange}
-            />
+            {selectedTask?.dueKind === DueKindEnum.DATETIME && <DateTimeInput
+                key={selectedTask.id} dueDate={selectedTask.dueDate} dueTime={selectedTask.dueTime}
+                onDraftChange={value => {
+                    pendingDateTime.current = { taskId: selectedTask.id, value,
+                        baseValue: selectedTask.dueDate?.toString() + '/' + selectedTask.dueTime?.toString() };
+                }}
+                onSave={value => {
+                    const current = activeTask.current;
+                    if (current?.id !== selectedTask.id || current.dueKind !== DueKindEnum.DATETIME) return;
+                    pendingDateTime.current = null;
+                    updateTask({ ...current, ...pickerValueToDueDateTime(value) }, true);
+                }} />}
         </div>
     )
 };
