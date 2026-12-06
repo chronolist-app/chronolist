@@ -121,7 +121,7 @@ const LoginPage = () => {
     );
 
     return (
-        <Stack direction={"column"} alignItems={"center"} justifyContent={"center"} spacing={1}>
+        <Stack direction={"column"} textAlign={"center"} alignItems={"stretch"} justifyContent={"center"} spacing={2} sx={{width: {xs: "100%", md: "35%"}, mx: "auto", minHeight: "100dvh"}} >
 
             <IconButton sx={{height: "30vh", width: "auto"}} onClick={() => {nav("/")}}>
                 <Box
@@ -154,7 +154,7 @@ const LoginPage = () => {
 
             <CHButton
                 label="ログイン"
-                size={"md"}
+                size={"lg"}
                 onClick={handleLogin}
             />
         </Stack>
