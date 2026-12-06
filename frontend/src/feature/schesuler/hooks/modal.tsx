@@ -3,7 +3,6 @@ import dayjs, { Dayjs } from 'dayjs';
 import type { ScheduleKind } from "../types/statics";
 import { Stack } from "@mui/material";
 import CHTypography from "@/components/CHTypography";
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import CHDropdown from "@/components/CHDropdown";
 import useModal from "@/hooks/use-modal";
@@ -61,19 +60,10 @@ const useRegisterEventModal = () => {
         )
     }
     const renderEndDateTimeField = () => {
-        const props = {
-            value: values.end,
-            slotProps: {
-                textField: {
-                    helperText: errorMessages.end,
-                },
-            },
-            error: errorMessages.end !== null,
-            onChange: (newValue: Dayjs | null) => {
-                setValues((v) => ({ ...v, end: newValue }));
-                setErrorMessages((v) => ({ ...v, end: null }));
-            }
-        }
+        const handleChange = (value: Date | null) => {
+            setValues((v) => ({ ...v, end: value === null ? null : dayjs(value) }));
+            setErrorMessages((v) => ({ ...v, end: null }));
+        };
         if (values.kind === "ALL_DAY") {
             return (
                 <Stack width={246} maxWidth="100%">
@@ -81,7 +71,7 @@ const useRegisterEventModal = () => {
                         fullWidth
                         label="End Date"
                         value={values.end === null ? null : values.end.toDate()}
-                        onChange={(value) => props.onChange(value === null ? null : dayjs(value))}
+                        onChange={handleChange}
                         minDate={values.start?.isValid() ? values.start.toDate() : undefined}
                         helperText={errorMessages.end}
                         error={errorMessages.end !== null}
@@ -90,9 +80,12 @@ const useRegisterEventModal = () => {
             );
         }
         return (
-            <DateTimePicker 
+            <CHDateTimePicker
                 label="End Date & Time"
-                {...props}
+                value={values.end?.toDate() ?? null}
+                onChange={handleChange}
+                helperText={errorMessages.end}
+                error={errorMessages.end !== null}
             />
         )
     }
