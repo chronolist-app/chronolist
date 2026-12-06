@@ -1,6 +1,6 @@
 import type { ErrorDialogOptions, ErrorDialogSnapshot } from './types.ts';
 
-const failureMessage = '復旧できませんでした。もう一度お試しください。';
+const FAILURE_MESSAGE = '復旧できませんでした。もう一度お試しください。';
 
 /** 最初の重大エラーを保持し、復旧操作を排他的に実行する状態管理を生成する。 */
 export function createErrorDialogController(effects: {
@@ -58,7 +58,7 @@ export function createErrorDialogController(effects: {
             } catch {
                 // 例外の内部情報は利用者向けの案内に含めない。
             }
-            snapshot = { ...current, activeActionId: null, failureMessage };
+            snapshot = { ...current, activeActionId: null, failureMessage: FAILURE_MESSAGE };
             notify();
         },
     };
