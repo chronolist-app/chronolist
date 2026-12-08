@@ -11,22 +11,22 @@ import { CsrfTokenUnavailableError } from "@/utils/csrfTokenManager";
 import LogoButton from "@/components/LogoButton";
 
 
-interface SingnUpFormParam {
+interface SignUpFormParam {
     loginId: string;
     password: string;
     confirmation: string;
     loginIdHelperText?: string;
     passwordHelperText?: string;
-    confirmationHelpterText?: string;
+    confirmationHelperText?: string;
 };
 
 /** アカウント登録用の入力と操作を表示する。 */
-const SingnUpPage= () => {
+const SignUpPage= () => {
 
     const nav = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
 
-    const [form, setForm] = useState<SingnUpFormParam>({
+    const [form, setForm] = useState<SignUpFormParam>({
         loginId: "",
         password: "",
         confirmation: "",
@@ -50,7 +50,7 @@ const SingnUpPage= () => {
                     ...f,
                     loginIdHelperText: validationResults.loginId.message,
                     passwordHelperText: validationResults.password.message,
-                    confirmationHelpterText: validationResults.confirmation.message,
+                    confirmationHelperText: validationResults.confirmation.message,
                 };
             });
             return;
@@ -160,7 +160,7 @@ const SingnUpPage= () => {
                 return {
                     ...f,
                     confirmation,
-                    confirmationHelpterText: "",
+                    confirmationHelperText: "",
                 }
             });
         }),
@@ -174,7 +174,7 @@ const SingnUpPage= () => {
             setForm((f) => {
                 return {
                     ...f,
-                    confirmationHelpterText: result.message,
+                    confirmationHelperText: result.message,
                 }
             });
         }),
@@ -222,8 +222,8 @@ const SingnUpPage= () => {
                 type="password"
                 onChange={handleChangeConfirmation}
                 onBlur={handleBlurConfirmation}
-                helperText={form.confirmationHelpterText}
-                error={form.confirmationHelpterText ? true : false}
+                helperText={form.confirmationHelperText}
+                error={form.confirmationHelperText ? true : false}
             />
 
             <Box>
@@ -248,4 +248,4 @@ const SingnUpPage= () => {
     )
 }
 
-export default SingnUpPage;
+export default SignUpPage;

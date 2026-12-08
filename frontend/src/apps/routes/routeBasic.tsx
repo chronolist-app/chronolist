@@ -8,7 +8,7 @@ import ToDoListPage from "@/feature/todolist";
 import SchedulerPage from "@/feature/schesuler";
 import HomePage from "@/feature/home";
 import LoginPage from "@/feature/login";
-import SingnUpPage from "@/feature/signup";
+import SignUpPage from "@/feature/signup";
 import TimeBlockingPage from "@/feature/timeblocking";
 import AppLayout from "@/layouts/AppLayout";
 
@@ -45,7 +45,7 @@ const routesBasic = createBrowserRouter(
                 </AppLayout>
             } />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SingnUpPage />} />
+            <Route path="/signup" element={<SignUpPage />} />
         </>
     )
 );
