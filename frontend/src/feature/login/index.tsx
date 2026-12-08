@@ -2,12 +2,12 @@ import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
 import { customizedFetch } from "@/utils/fetch";
 import { CsrfTokenUnavailableError } from "@/utils/csrfTokenManager";
-import { Box, Divider, IconButton, Stack } from "@mui/material";
+import { Box, Divider, Stack } from "@mui/material";
 import axios from "axios";
 import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import logo from "@/assets/logo.png";
 import { useSnackbar } from "notistack";
+import LogoButton from "@/components/LogoButton";
 
 
 const LOGIN_ID_REQUIRED_MESSAGE = "ログインIDは必須です";
@@ -152,14 +152,7 @@ const LoginPage = () => {
     return (
         <Stack direction={"column"} textAlign={"center"} alignItems={"stretch"} justifyContent={"center"} spacing={2} sx={{width: {xs: "100%", md: "35%"}, mx: "auto", minHeight: "100dvh"}} >
 
-            <IconButton sx={{height: "30vh", width: "auto"}} onClick={() => {nav("/")}}>
-                <Box
-                    component={"img"}
-                    src={logo}
-                    alt="LogoImage"
-                    sx={{ height: "100%", width: "auto" }}
-                />
-            </IconButton>
+            <LogoButton sx={{ height: "30vh", width: "auto"}} />
 
             <CHTextField
                 label="ログインID"
