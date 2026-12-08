@@ -37,12 +37,12 @@ for (const width of [375, 1280]) {
         await page.getByRole('button', { name: 'パスワードを表示する', exact: true }).click();
         await expect(password).toHaveAttribute('type', 'text');
         await expect(confirmation).toHaveAttribute('type', 'password');
-        await page.getByRole('button', { name: '確認用パスワードを表示する', exact: true }).click();
+        await page.getByRole('button', { name: 'パスワード（確認用）を表示する', exact: true }).click();
         await expect(confirmation).toHaveAttribute('type', 'text');
         await page.getByRole('button', { name: 'パスワードを非表示にする', exact: true }).click();
         await expect(password).toHaveAttribute('type', 'password');
         await expect(confirmation).toHaveAttribute('type', 'text');
-        await page.getByRole('button', { name: '確認用パスワードを非表示にする', exact: true }).click();
+        await page.getByRole('button', { name: 'パスワード（確認用）を非表示にする', exact: true }).click();
         await expect(confirmation).toHaveAttribute('type', 'password');
         await expect(password).toHaveValue(' A12345 ');
         await expect(confirmation).toHaveValue('A12345');

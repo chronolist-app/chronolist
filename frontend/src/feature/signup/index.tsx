@@ -1,9 +1,8 @@
 import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
+import CHPasswordField from "@/components/CHPasswordField";
 import myAxios from "@/utils/axios";
-import { Box, Divider, IconButton, InputAdornment, Stack } from "@mui/material";
-import Visibility from "@mui/icons-material/Visibility";
-import VisibilityOff from "@mui/icons-material/VisibilityOff";
+import { Box, Divider, Stack } from "@mui/material";
 import axios from "axios";
 import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -27,8 +26,6 @@ const SignUpPage= () => {
 
     const nav = useNavigate();
     const { enqueueSnackbar } = useSnackbar();
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmation, setShowConfirmation] = useState(false);
 
     const [form, setForm] = useState<SignUpFormParam>({
         loginId: "",
@@ -210,46 +207,18 @@ const SignUpPage= () => {
                 error={form.loginIdHelperText ? true : false}
             />
 
-            <CHTextField
+            <CHPasswordField
                 label="パスワード"
                 value={form.password}
-                type={showPassword ? "text" : "password"}
-                endAdornment={
-                    <InputAdornment position="end">
-                        <IconButton
-                            type="button"
-                            aria-label={showPassword ? "パスワードを非表示にする" : "パスワードを表示する"}
-                            onClick={() => setShowPassword((shown) => !shown)}
-                            onMouseDown={(event) => event.preventDefault()}
-                            edge="end"
-                        >
-                            {showPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                    </InputAdornment>
-                }
                 onChange={handleChangePassword}
                 onBlur={handleBlurPassword}
                 helperText={form.passwordHelperText}
                 error={form.passwordHelperText ? true : false}
             />
 
-            <CHTextField
+            <CHPasswordField
                 label="パスワード（確認用）"
                 value={form.confirmation}
-                type={showConfirmation ? "text" : "password"}
-                endAdornment={
-                    <InputAdornment position="end">
-                        <IconButton
-                            type="button"
-                            aria-label={showConfirmation ? "確認用パスワードを非表示にする" : "確認用パスワードを表示する"}
-                            onClick={() => setShowConfirmation((shown) => !shown)}
-                            onMouseDown={(event) => event.preventDefault()}
-                            edge="end"
-                        >
-                            {showConfirmation ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                    </InputAdornment>
-                }
                 onChange={handleChangeConfirmation}
                 onBlur={handleBlurConfirmation}
                 helperText={form.confirmationHelperText}

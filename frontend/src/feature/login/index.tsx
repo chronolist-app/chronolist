@@ -1,5 +1,6 @@
 import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
+import CHPasswordField from "@/components/CHPasswordField";
 import { customizedFetch } from "@/utils/fetch";
 import { CsrfTokenUnavailableError } from "@/utils/csrfTokenManager";
 import { Box, Divider, Stack } from "@mui/material";
@@ -163,10 +164,9 @@ const LoginPage = () => {
                 error={formParams.helperTexts.loginId ? true : false}
             />
 
-            <CHTextField
+            <CHPasswordField
                 label="パスワード"
                 value={formParams.password}
-                type={"password"}
                 onChange={handleChangePassword}
                 helperText={formParams.helperTexts.password}
                 error={formParams.helperTexts.password ? true : false}

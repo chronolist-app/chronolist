@@ -372,7 +372,7 @@ test.describe('認証入力', () => {
             await expectFieldFits(signupPassword, width);
             await confirmation.focus();
             await confirmation.press('Tab');
-            await expect(page.getByRole('button', { name: '確認用パスワードを表示する', exact: true })).toBeFocused();
+            await expect(page.getByRole('button', { name: 'パスワード（確認用）を表示する', exact: true })).toBeFocused();
             await page.keyboard.press('Tab');
             await expect(page.getByRole('button', { name: '新規登録', exact: true })).toBeFocused();
             const signedUp = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/signup` && response.request().method() === 'POST');
@@ -412,7 +412,15 @@ test.describe('認証入力', () => {
             }
             await expectFieldFits(login, width);
             await expectFieldFits(loginPassword, width);
+            await page.getByRole('button', { name: 'パスワードを表示する', exact: true }).click();
+            await expect(loginPassword).toHaveAttribute('type', 'text');
+            await expect(loginPassword).toHaveValue(wrongPassword);
+            await page.getByRole('button', { name: 'パスワードを非表示にする', exact: true }).click();
+            await expect(loginPassword).toHaveAttribute('type', 'password');
+            await loginPassword.focus();
             await loginPassword.press('Tab');
+            await expect(page.getByRole('button', { name: 'パスワードを表示する', exact: true })).toBeFocused();
+            await page.keyboard.press('Tab');
             await expect(page.getByRole('button', { name: 'ログイン', exact: true })).toBeFocused();
             const failed = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/login` && response.request().method() === 'POST');
             await page.getByRole('button', { name: 'ログイン', exact: true }).click();
