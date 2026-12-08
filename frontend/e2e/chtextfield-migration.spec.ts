@@ -352,12 +352,14 @@ test.describe('認証入力', () => {
             await page.goto('/signup');
             const signupId = page.getByRole('textbox', { name: 'ログインID', exact: true });
             const signupPassword = page.getByLabel('パスワード', { exact: true });
+            const confirmation = page.getByLabel('パスワード（確認用）', { exact: true });
             await signupId.fill(loginId);
             await signupId.press('Tab');
             await expect(signupPassword).toBeFocused();
             await signupPassword.fill(password);
+            await confirmation.fill(password);
             // 入力後に縮小したラベルをクリックし、inputに覆われない状態で関連付けを確認する。
-            for (const field of [signupId, signupPassword]) {
+            for (const field of [signupId, signupPassword, confirmation]) {
                 const id = await field.getAttribute('id');
                 expect(id).toBeTruthy();
                 await page.locator(`label[for="${id}"]`).click();
@@ -368,24 +370,24 @@ test.describe('認証入力', () => {
             await expect(signupPassword).toHaveAttribute('type', 'password');
             await expectFieldFits(signupId, width);
             await expectFieldFits(signupPassword, width);
-            await signupPassword.press('Tab');
-            await expect(page.getByRole('button', { name: 'サインアップ', exact: true })).toBeFocused();
+            await confirmation.focus();
+            await confirmation.press('Tab');
+            await expect(page.getByRole('button', { name: '確認用パスワードを表示する', exact: true })).toBeFocused();
+            await page.keyboard.press('Tab');
+            await expect(page.getByRole('button', { name: '新規登録', exact: true })).toBeFocused();
             const signedUp = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/signup` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'サインアップ', exact: true }).click();
+            await page.getByRole('button', { name: '新規登録', exact: true }).click();
             expect((await signedUp).ok()).toBeTruthy();
-            await expect(page).toHaveURL(`${environment.baseURL}/`);
-            const loggedOut = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/logout` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
-            expect((await loggedOut).ok()).toBeTruthy();
             await expect(page).toHaveURL(`${environment.baseURL}/`);
 
             await page.goto('/signup');
             await signupId.fill(loginId);
             await signupPassword.fill(password);
+            await confirmation.fill(password);
             const duplicate = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/signup` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'サインアップ', exact: true }).click();
+            await page.getByRole('button', { name: '新規登録', exact: true }).click();
             expect((await duplicate).ok()).toBeFalsy();
-            await expect(page.getByText(/Some error happened! status:/)).toBeVisible();
+            await expect(page.getByRole('alert').filter({ hasText: '登録に失敗しました。もう一度お試しください' })).toBeVisible();
             await expect(signupId).toHaveValue(loginId);
             expect(await signupPassword.inputValue() === password).toBeTruthy();
 

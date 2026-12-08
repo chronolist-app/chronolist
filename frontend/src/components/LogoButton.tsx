@@ -4,6 +4,7 @@ import logo from "@/assets/logo.png";
 import type { FC } from "react";
 
 
+/** ホーム画面へ移動するロゴボタンを表示する。 */
 const LogoButton: FC<{sx?: SxProps}> = ({
     sx
 }) => {

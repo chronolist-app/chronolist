@@ -14,6 +14,12 @@ const inputTag = (html: string) => {
     return tag;
 };
 
+test("末尾の操作要素を入力の外に表示し、入力属性へ漏らさない", () => {
+    const html = render({ label: "秘密", type: "password", endAdornment: createElement("button", { type: "button" }, "表示") });
+    assert.match(html, /<button type="button">表示<\/button>/);
+    assert.doesNotMatch(inputTag(html), /endAdornment/i);
+});
+
 test("空の日時入力はラベルを縮小し、multilineは対象外とする", () => {
     for (const type of ["date", "time", "datetime-local", "month", "week"]) {
         assert.match(render({ label: "日時", type, defaultValue: "" }), /data-shrink="true"/);

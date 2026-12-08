@@ -5,6 +5,8 @@ import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 export type CHTextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement | HTMLTextAreaElement>, "size" | "children" | "onAnimationStart" | "aria-invalid"> & {
     label?: ReactNode;
     helperText?: ReactNode;
+    /** 入力欄の末尾に表示する操作や装飾。 */
+    endAdornment?: ReactNode;
     error?: boolean;
     size?: "small" | "medium";
     fullWidth?: boolean;
@@ -14,7 +16,7 @@ export type CHTextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement | HTMLT
 
 /** Themeの既定値を利用し、ラベルと補助文を入力に関連付ける共通入力欄。 */
 const CHTextField = ({
-    label, helperText, error, size, fullWidth, multiline, rows,
+    label, helperText, endAdornment, error, size, fullWidth, multiline, rows,
     id, required, disabled, readOnly, type, value, defaultValue, onChange, onBlur, onFocus,
     "aria-describedby": describedBy, ...inputAttributes
 }: CHTextFieldProps) => {
@@ -47,7 +49,7 @@ const CHTextField = ({
         onBlur={onBlur}
         onFocus={onFocus}
         slotProps={{
-            input: { readOnly },
+            input: { readOnly, endAdornment },
             inputLabel: nativeDateTime ? { shrink: true } : undefined,
             htmlInput: { ...nativeAttributes, "aria-describedby": description },
         }}
