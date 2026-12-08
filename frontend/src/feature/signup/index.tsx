@@ -1,7 +1,7 @@
 import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
 import myAxios from "@/utils/axios";
-import { Box, Stack } from "@mui/material";
+import { Box, Divider, Stack } from "@mui/material";
 import axios from "axios";
 import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -231,6 +231,17 @@ const SingnUpPage= () => {
                     label="新規登録"
                     size="lg"
                     onClick={handleSignUp}
+                />
+            </Box>
+
+            <Divider>既にアカウントをお持ちの方はこちら</Divider>
+
+            <Box>
+                <CHButton
+                    label="ログイン"
+                    size={"sm"}
+                    appearance="text"
+                    link={{to: "/signup"}}
                 />
             </Box>
         </Stack>
