@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CHTextField from '../src/components/CHTextField';
+import CHPasswordField from '../src/components/CHPasswordField';
 
 // 開発用Viteの検証HTMLからだけ読み込む。製品のルートには登録しない。
 /** ブラウザ検証専用の入力状態一覧を表示する。 */
@@ -29,6 +30,14 @@ export const FieldStates = () => {
         {/* 型検査のない呼出元を模し、未サポート属性が内部管理を壊さないことを確認する。 */}
         <CHTextField label="自動入力検証" autoComplete="username" fullWidth
             {...{ onAnimationStart: () => setBlurred('内部イベントが上書きされた'), 'aria-invalid': true }} />
+        <section aria-label="パスワード入力の状態一覧" style={{ display: 'grid', gap: 24 }}>
+            <CHPasswordField label="秘密" value={value} onChange={event => setValue(event.target.value)} fullWidth />
+            <CHPasswordField aria-label="ラベル省略" fullWidth />
+            <CHPasswordField label="" aria-label="空のラベル" fullWidth />
+            <CHPasswordField label={<span>JSXラベル</span>} fullWidth />
+            <CHPasswordField label="無効な秘密" disabled defaultValue="Password123" fullWidth />
+            <CHPasswordField label="参照する秘密" readOnly defaultValue="Password123" fullWidth />
+        </section>
         <button type="button">最後の操作</button>
     </main>;
 };

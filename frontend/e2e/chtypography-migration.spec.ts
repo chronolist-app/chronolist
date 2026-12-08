@@ -290,7 +290,7 @@ test.describe('ToDo', () => {
 
 test.describe('Auth', () => {
     for (const width of [375, 1280]) {
-        test(`認証のエラー・ログアウト通知と新規登録の見出しを表示する (${width}px)`, async ({ page, account, environment }) => {
+        test(`認証のエラー・ログアウト通知と新規登録の入力ラベルを表示する (${width}px)`, async ({ page, account, environment }) => {
             await page.setViewportSize({ width, height: 1000 });
             const samples: Record<string, Awaited<ReturnType<typeof typographySnapshot>>> = {};
             const loggedOut = page.waitForResponse(response => response.url().endsWith('/api/logout') && response.request().method() === 'POST');
@@ -324,18 +324,17 @@ test.describe('Auth', () => {
             await page.getByRole('button', { name: 'ログアウト', exact: true }).click();
             expect((await logoutAgain).ok()).toBeTruthy();
             await page.goto('/signup');
-            const signupHeading = page.getByRole('heading', { name: '新規登録', level: 1, exact: true });
-            samples.signupHeading = await typographySnapshot(signupHeading);
+            const signupInput = page.getByLabel('ログインID', { exact: true });
+            const signupLabel = page.locator(`label[for="${await signupInput.getAttribute('id')}"]`);
+            samples.signupLabel = await typographySnapshot(signupLabel);
             await page.getByLabel('ログインID', { exact: true }).fill(account.loginId);
             await page.getByLabel('パスワード', { exact: true }).fill(account.password);
+            await page.getByLabel('パスワード（確認用）', { exact: true }).fill(account.password);
             const duplicate = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/signup` && response.request().method() === 'POST');
-            await page.getByRole('button', { name: 'サインアップ', exact: true }).click();
+            await page.getByRole('button', { name: '新規登録', exact: true }).click();
             expect((await duplicate).ok()).toBeFalsy();
-            const signupError = page.locator('p[style]').filter({ hasText: /^Some error happened!/ });
+            const signupError = page.getByRole('alert').filter({ hasText: '登録に失敗しました。もう一度お試しください' });
             await expect(signupError).toBeVisible();
-            await expect(signupError).toHaveCSS('color', 'rgb(255, 0, 0)');
-            await expect(signupError).toHaveCSS('margin-bottom', '16px');
-            await expect(signupError).not.toHaveAttribute('role');
             samples.signupError = await typographySnapshot(signupError);
             await test.info().attach('auth-typography.json', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
         });
