@@ -410,7 +410,7 @@ Tester、未参照のVite雛形、FullCalendar生成DOMも対象外です。文�
 
 ## CHDropdown（単一選択）
 
-`src/components/CHDropdown.tsx`は親が値を管理するnative selectです。
+`src/components/CHDropdown.tsx`は親が値を管理するMUI Select＋MenuItemの単一選択欄です。
 CHDropdownはdefault import、CHDropdownOption / CHDropdownPropsはnamed type importします。
 
 ```tsx
@@ -431,25 +431,25 @@ const options: readonly CHDropdownOption<Priority>[] = [
 
 | Props | 契約・適用先 |
 | --- | --- |
-| options | readonly { value: T; label: string }[]。valueは一意の非空文字列 |
+| options | readonly { value: T; label: ReactNode }[]。valueは一意の非空文字列 |
 | value / onChange | Tまたは未選択の空文字 / (value: T) => void |
-| label / helperText | ReactNode。labelはselectと関連付け、補足は0も表示 |
-| error / required / disabled | boolean。エラーARIA・必須検証・操作不可を反映 |
+| label / helperText | ReactNode。labelは可視comboboxと関連付け、補足は0も表示 |
+| error / required / disabled | boolean。エラーARIA・MUI内部inputのrequired・操作不可を反映 |
 | size / fullWidth | small / medium（既定medium）、全幅指定 |
-| id / name / aria-label / aria-describedby | selectへ適用。ID省略時は生成。外部説明と補足IDを併合 |
+| id / name / aria-label / aria-labelledby / aria-describedby | idとARIAは可視combobox、nameは内部inputへ適用。ID省略時は生成。外部説明と補足IDを併合 |
 | className / style | 外側のFormControlへ適用 |
-| onBlur / onFocus / onKeyDown等 | 標準selectイベント。currentTargetはHTMLSelectElement |
+| onBlur / onFocus / onKeyDown等 | 表示用divのイベント。currentTargetはHTMLDivElement。値はonChangeかstateから取得 |
 
-その他の標準select属性もselectへ渡します。aria-invalidはerrorから管理します。
+その他の表示用divの標準属性を可視comboboxへ渡します。aria-invalidはerrorから管理します。
 defaultValue・multiple・children・MUI専用属性（sx / slotProps）は公開しません。
 空options、空文字、実行時の不一致valueは空表示とし、props更新だけでは通知しません。
 親から値を変えると即座に追従します。実在する選択肢の選択時だけonChangeを通知し、親がvalueを更新します。
-空文字は未選択用として予約され、通知しません。必須時は未選択をnative validationで判定します。
-外側labelを使う場合はidとhtmlForを合わせ、label Propsを重ねません。
+空文字は未選択用として予約され、通知しません。必須時はMUI内部inputの標準必須検証で未選択のform送信を抑止します。
+外側labelを使う場合はlabelにIDを付け、aria-labelledbyで参照します。label Props使用時は内部でラベルIDを生成します。候補一覧と閉じた選択表示には同じoption.labelを使います。
 
-`node --test tests/chdropdown.test.ts`で静的表示、`npx tsc -p tsconfig.app.json --noEmit`で公開型を検証します。
-[専用ブラウザ環境](../docs/browser-verification.md)で`npm run test:e2e -- e2e/chdropdown.spec.ts --grep 状態一覧`を実行し、
-375px / 1280pxの同期・通知・キーボード・必須・無効・折返しを確認します。
+`node --test tests/chdropdown.test.ts`で静的表示、`npx tsc -b`で公開型を検証します。
+`npm run test:browser -- tests/browser/chdropdown.spec.ts`はBackend・ログイン・DB不要です。
+既存Vite設定の一時サーバーをテスト内で起動・終了し、1280pxの1ケースで文字列・ReactNode、値通知、ラベルクリック、無効状態と必須form送信を確認します。
 状態一覧は開発用Viteの`/e2e/chdropdown.html`からのみ描画し、本番ルートには含めません。
 
 ## CHCheckbox（チェック欄）

@@ -26,9 +26,10 @@ const Color: FC<ColorProps> = ({ color, onChange }) => {
     return (
         <>
             <Stack direction={"column"}>
-                <label htmlFor={colorId}><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
+                <label id={`${colorId}-label`}><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
                 <CHDropdown
                     id={colorId}
+                    aria-labelledby={`${colorId}-label`}
                     options={colors.map(value => ({ value, label: value }))}
                     onChange={onChange}
                     value={colors.includes(color) ? color : colors[0]}

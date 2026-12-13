@@ -31,9 +31,10 @@ const Priority = () => {
 
     return (
         <div className={TASK_DETAIL_DISPLAY_PRIORITY_CLASS_NAMES}>
-            <label htmlFor="priority"><CHTypography as="span" variant="inherit">優先度</CHTypography></label>
+            <label id="priority-label"><CHTypography as="span" variant="inherit">優先度</CHTypography></label>
             <CHDropdown<Priority_>
                 id="priority"
+                aria-labelledby="priority-label"
                 style={{ minWidth: 80 }}
                 options={Object.values(PriorityEnum).map(priority => ({ value: priority, label: convertPriorityToDisplayText(priority) }))}
                 onChange={handleSelect}

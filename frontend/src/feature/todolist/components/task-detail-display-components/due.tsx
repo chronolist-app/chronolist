@@ -142,9 +142,10 @@ const Due = () => {
 
     return (
         <div className={TASK_DETAIL_DISPLAY_DUE_CLASS_NAMES} >
-            <label htmlFor={dueKindId}><CHTypography as="span" variant="inherit">期日</CHTypography></label>
+            <label id={`${dueKindId}-label`}><CHTypography as="span" variant="inherit">期日</CHTypography></label>
             <CHDropdown<DueKind>
                 id={dueKindId}
+                    aria-labelledby={`${dueKindId}-label`}
                 options={Object.values(DueKindEnum).map(value => ({ value, label: convertDueKindToDisplayText(value) }))}
                 onChange={handleSelect}
                 value={selectedTask?.dueKind ?? DueKindEnum.NONE}

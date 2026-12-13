@@ -1,5 +1,8 @@
+import { selectDropdownOption } from './dropdown';
 import type { Locator } from '@playwright/test';
 import { test, expect, requestFromBrowser, submitTodoDraft } from './fixtures';
+
+const DROPDOWN_LABELS: Record<string, string> = { NONE: 'なし', DATED: '日付', DATETIME: '日付＋時間', HIGH: '高', MIDDLE: '中', LOW: '低' };
 
 /** 編集欄が隣接操作と重ならず、年月日を通常のクリックで操作できることを確認する。 */
 async function expectDateLayout(dateInput: Locator, time: Locator, panel: Locator) {
@@ -212,8 +215,8 @@ test.describe('ToDo', () => {
                 const detail = page.locator('#task-detail-display');
                 await expect(detail.locator('.task-detail-display-title')).toHaveText(task.title);
                 samples[`detail${index}`] = await typographySnapshot(detail.locator('.task-detail-display-title, .task-detail-display-due > label, .task-detail-display-priority > label, .task-detail-display-is-completed > label'));
-                await expect(detail.locator('.task-detail-display-due select')).toHaveValue(task.dueKind);
-                await expect(detail.locator('.task-detail-display-priority select')).toHaveValue(task.priority);
+                await expect(detail.locator('.task-detail-display-due [role="combobox"]')).toHaveText(DROPDOWN_LABELS[task.dueKind] ?? task.dueKind);
+                await expect(detail.locator('.task-detail-display-priority [role="combobox"]')).toHaveText(DROPDOWN_LABELS[task.priority] ?? task.priority);
                 if (task.dueKind === 'NONE') await expect(row(task.title).locator('.todolabel-due')).toHaveText('--:--');
                 else await expect(row(task.title).locator('.todolabel-due')).toContainText('2026/01/15');
                 if (task.dueKind === 'DATED') {
@@ -230,11 +233,13 @@ test.describe('ToDo', () => {
                     await expect(row(task.title).locator('.todolabel-due')).toContainText('09:30');
                     const date = detail.locator('input[type="date"]');
                     await expect(date).toHaveCSS('font-size', '20px');
-                    await expect(detail.locator('.task-detail-display-due select')).toHaveCSS('font-size', '16px');
-                    samples.detailControls = await typographySnapshot(detail.locator('.task-detail-display-due input, .task-detail-display-due select, .task-detail-display-priority select'));
+                    await expect(detail.locator('.task-detail-display-due [role="combobox"]')).toHaveCSS('font-size', '16px');
+                    samples.detailControls = await typographySnapshot(detail.locator('.task-detail-display-due input, .task-detail-display-due [role="combobox"], .task-detail-display-priority [role="combobox"]'));
                 }
-                expect(await detail.locator('.task-detail-display-priority > label').evaluate(element => (element as HTMLLabelElement).control === document.querySelector('.task-detail-display-priority select'))).toBeTruthy();
-                expect(await detail.locator('.task-detail-display-due > label').evaluate(element => (element as HTMLLabelElement).control === document.querySelector('.task-detail-display-due select'))).toBeTruthy();
+                for (const field of ['due', 'priority']) {
+                    const labelId = await detail.locator(`.task-detail-display-${field} > label`).getAttribute('id');
+                    expect((await detail.locator(`.task-detail-display-${field} [role="combobox"]`).getAttribute('aria-labelledby'))?.split(' ')).toContain(labelId);
+                }
                 for (const label of await detail.locator('.task-detail-display-is-completed > label').all()) {
                     expect(await label.evaluate(element => (element as HTMLLabelElement).control === null)).toBeTruthy();
                 }
@@ -246,15 +251,14 @@ test.describe('ToDo', () => {
             samples.registerLabels = await typographySnapshot(register.locator('label'));
             for (const label of await register.locator('label').filter({ hasText: /^(期日|優先度)$/ }).all()) {
                 expect(await label.evaluate(element => {
-                    const target = (element as HTMLLabelElement).control;
-                    return target?.tagName === 'SELECT' && target.id === (element as HTMLLabelElement).htmlFor;
+                    return [...document.querySelectorAll('[role="combobox"]')].some(target => target.getAttribute('aria-labelledby')?.split(' ').includes(element.id));
                 })).toBeTruthy();
             }
             await register.getByLabel('タスク名', { exact: true }).fill('新規登録タスク');
-            await register.getByRole('combobox').nth(0).selectOption('DATETIME');
+            await selectDropdownOption(register.getByRole('combobox').nth(0), '日付＋時間');
             await register.locator('input[type="date"]').fill('2026-02-03');
             await register.locator('input[type="time"]').fill('11:45');
-            await register.getByRole('combobox').nth(1).selectOption('LOW');
+            await selectDropdownOption(register.getByRole('combobox').nth(1), '低');
             await submitTodoDraft(page, environment.apiBaseURL);
             await expect(register).toHaveCount(0);
             await page.reload();

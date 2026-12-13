@@ -149,9 +149,10 @@ const useRegisterEventModal = () => {
                 </Stack>
             </Stack>
             <Stack direction="column" style={{ width: "100%" }}>
-                <label htmlFor={colorId}><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
+                <label id={`${colorId}-label`}><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
                 <CHDropdown
                     id={colorId}
+                    aria-labelledby={`${colorId}-label`}
                     options={["BLACK", "RED", "ORANGE", "YELLOW", "GREEN", "BLUE", "PURPLE", "PINK"].map(color => ({ value: color, label: color }))}
                     onChange={(color) => setValues((v) => ({ ...v, color }))}
                     value={values.color}
