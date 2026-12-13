@@ -1,3 +1,6 @@
+import CHDropdown from "@/components/CHDropdown";
+import { COLOR_OPTIONS } from "@/components/color-options";
+import { DEFAULT_COLOR_ID, type ColorId } from "@/utils/color-palette";
 import CHButton from "@/components/CHButton";
 import CHTextField from "@/components/CHTextField";
 import { isValidUiBlockWidth } from "../utils/blockValidation";
@@ -30,7 +33,7 @@ const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, s
     const [ titleHasError, setTitleHasError ] = useState<boolean>(false);
     const [ width, setWidth ] = useState<number>(slotMinutes);
     const [ widthHasError, setWidthHasError ] = useState<boolean>(false);
-    const [ color, setColor ] = useState<string>("gray");
+    const [ color, setColor ] = useState<ColorId>(DEFAULT_COLOR_ID);
 
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(false);
@@ -43,15 +46,12 @@ const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, s
         setWidth(width);
         setWidthHasError(false);
     };
-    const handleColorChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setColor(e.target.value.trim());
-    };
 
     const handleClose = () => {
         setOpen(false);
         setTitle("");
         setWidth(slotMinutes);
-        setColor("gray");
+        setColor(DEFAULT_COLOR_ID);
         setSaveError(false);
     };
 
@@ -114,11 +114,11 @@ const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, s
                             helperText={widthHasError ? "幅は1〜1440分でスロットの倍数にしてください" : ""}
                             label={"幅"}
                         />
-                        <CHTextField
+                        <CHDropdown
                             disabled={saving}
                             label="色"
                             value={color}
-                            onChange={handleColorChange}
+                            onChange={setColor} options={COLOR_OPTIONS} fullWidth
                         />
                     </Stack>
                     </fieldset>

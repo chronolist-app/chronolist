@@ -1,5 +1,8 @@
+import { selectDropdownOption } from './dropdown';
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, requestFromBrowser } from './fixtures';
+
+const DROPDOWN_LABELS: Record<string, string> = { NONE: 'なし', DATED: '日付', DATETIME: '日付＋時間', HIGH: '高', MIDDLE: '中', LOW: '低' };
 
 /** 年を跨ぐ通常予定を実APIで作り、SidePanelを開く。 */
 async function openSidePanel(page: Page, apiBaseURL: string) {
@@ -347,7 +350,7 @@ test.describe('ToDo日時', () => {
             const saved = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
             await picker.getByRole('spinbutton', { name: '年', exact: true }).press('Enter');
             expect((await saved).ok()).toBeTruthy();
-            await due.locator('select').focus();
+            await due.getByRole('combobox').focus();
         };
         await row('日時A').click();
         await setSection(picker, 'Day', '30');
@@ -379,12 +382,12 @@ test.describe('ToDo日時', () => {
         for (const kind of ['DATED', 'NONE']) {
             if (kind === 'NONE') {
                 const reset = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
-                await due.locator('select').selectOption('DATETIME');
+                await selectDropdownOption(due.getByRole('combobox'), '日付＋時間');
                 expect((await reset).ok()).toBeTruthy();
             }
             await setSection(picker, 'Minutes', '45');
             const saved = page.waitForResponse(response => response.url().endsWith('/api/todolist/update') && response.request().method() === 'PUT');
-            await due.locator('select').selectOption(kind);
+            await selectDropdownOption(due.getByRole('combobox'), DROPDOWN_LABELS[kind] ?? kind);
             expect((await saved).ok()).toBeTruthy();
             expect(updates.at(-1)).toEqual(expect.objectContaining({ dueKind: kind, dueTime: null }));
         }
@@ -392,7 +395,7 @@ test.describe('ToDo日時', () => {
         await page.getByRole('button', { name: '新規作成', exact: true }).click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('タスク名', { exact: true }).fill('日時登録');
-        await dialog.getByRole('combobox', { name: '期日', exact: true }).selectOption('DATETIME');
+        await selectDropdownOption(dialog.getByRole('combobox', { name: '期日', exact: false }), '日付＋時間');
         const registerPicker = dialog.getByRole('group', { name: '期日の日時', exact: true });
         await setDateTime(registerPicker, ['2028', '02', '29', '12', '00', 'a']);
         const registered = page.waitForResponse(response => response.url().endsWith('/api/todolist/register') && response.request().method() === 'POST');
@@ -414,9 +417,9 @@ test.describe('ToDo日時', () => {
         await page.goto('/todolist');
         await page.getByRole('button', { name: '新規作成', exact: true }).click();
         const dialog = page.getByRole('dialog');
-        const kind = dialog.getByRole('combobox', { name: '期日', exact: true });
+        const kind = dialog.getByRole('combobox', { name: '期日', exact: false });
         await dialog.getByLabel('タスク名', { exact: true }).fill('初期日時登録');
-        await kind.selectOption('DATETIME');
+        await selectDropdownOption(kind, '日付＋時間');
         const picker = dialog.getByRole('group', { name: '期日の日時', exact: true });
         await expect(picker.getByRole('spinbutton', { name: '時間', exact: true })).toHaveText('00');
         await expect(picker.getByRole('spinbutton', { name: '分', exact: true })).toHaveText('00');
@@ -425,12 +428,12 @@ test.describe('ToDo日時', () => {
         expect((await initial).request().postDataJSON()).toEqual(expect.objectContaining({ dueTime: '00:00' }));
         await page.getByRole('button', { name: '新規作成', exact: true }).click();
         await dialog.getByLabel('タスク名', { exact: true }).fill('時刻保持登録');
-        await kind.selectOption('DATETIME');
+        await selectDropdownOption(kind, '日付＋時間');
         await setDateTime(picker, ['2026', '12', '31', '11', '45', 'p']);
-        await kind.selectOption('DATED');
+        await selectDropdownOption(kind, '日付');
         const date = dialog.getByRole('group', { name: '期日の日付', exact: true });
         await setSection(date, 'Day', '30');
-        await kind.selectOption('DATETIME');
+        await selectDropdownOption(kind, '日付＋時間');
         await expect(picker.getByRole('spinbutton', { name: '時間', exact: true })).toHaveText('23');
         await expect(picker.getByRole('spinbutton', { name: '分', exact: true })).toHaveText('45');
         const saved = page.waitForResponse(response => response.url().endsWith('/api/todolist/register') && response.request().method() === 'POST');
@@ -444,10 +447,10 @@ test.describe('ToDo日時', () => {
         await page.goto('/todolist');
         await page.getByRole('button', { name: '新規作成', exact: true }).click();
         const dialog = page.getByRole('dialog');
-        const kind = dialog.getByRole('combobox', { name: '期日', exact: true });
-        await kind.selectOption('DATETIME');
+        const kind = dialog.getByRole('combobox', { name: '期日', exact: false });
+        await selectDropdownOption(kind, '日付＋時間');
         const picker = dialog.getByRole('group', { name: '期日の日時', exact: true });
-        const priority = dialog.getByRole('combobox', { name: '優先度', exact: true });
+        const priority = dialog.getByRole('combobox', { name: '優先度', exact: false });
         await expect(dialog.locator('.modal-dialog')).toHaveCSS('transform', 'none');
         const boxes = await Promise.all([kind, picker, priority].map(async field => (await field.boundingBox())!));
         for (const box of boxes) {

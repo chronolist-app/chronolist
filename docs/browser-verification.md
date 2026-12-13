@@ -144,3 +144,7 @@ EVIDENCE_PLAN を明示しない通常の E2E ではこのテストを skip す�
 
 個別の検証結果・消費評価・クライアント実機確認は
 [CHRON-220 開発メモ](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/7176193/CHRON-220) を参照する。
+
+### CHDropdown部品のみの確認
+
+`frontend/`から`npm run test:browser -- tests/browser/chdropdown.spec.ts`を実行する。Backend・ログイン・DB・アプリ用環境変数は不要。specが既存Vite設定で127.0.0.1の空きポートへ一時サーバーを起動し、終了時に閉じる。既存サーバーは停止・再利用しない。1280pxの代表1ケースで確認する。

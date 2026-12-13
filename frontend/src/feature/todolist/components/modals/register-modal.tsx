@@ -69,11 +69,12 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
             <div className={classNames("d-flex", "flex-column")}>
                 <CHTextField label="タスク名" type="text" id={`title-${formId}`} value={title} onChange={(e) => setTitle(e.target.value.trim())}/>
 
-                <label htmlFor={`kind-${formId}`}><CHTypography as="span" variant="inherit">期日</CHTypography></label>
+                <label id={`kind-${formId}-label`}><CHTypography as="span" variant="inherit">期日</CHTypography></label>
                 <CHDropdown<DueKind>
                     options={Object.values(DueKindEnum).map(value => ({ value, label: convertDueKindToDisplayText(value) }))}
                     onChange={setDueKind}
                     id={`kind-${formId}`}
+                    aria-labelledby={`kind-${formId}-label`}
                     value={dueKind}
                 />
 
@@ -88,11 +89,12 @@ const RegisterModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({s
                         if (value !== null && Number.isFinite(value.getTime())) setDueTime(pickerValueToDueDateTime(value).dueTime);
                     }} />}
 
-                <label htmlFor={`priority-${formId}`}><CHTypography as="span" variant="inherit">優先度</CHTypography></label>
+                <label id={`priority-${formId}-label`}><CHTypography as="span" variant="inherit">優先度</CHTypography></label>
                 <CHDropdown<Priority>
                     options={Object.values(PriorityEnum).map(value => ({ value, label: convertPriorityToDisplayText(value) }))}
                     onChange={setPriority}
                     id={`priority-${formId}`}
+                    aria-labelledby={`priority-${formId}-label`}
                     value={priority}
                 />
             </div>

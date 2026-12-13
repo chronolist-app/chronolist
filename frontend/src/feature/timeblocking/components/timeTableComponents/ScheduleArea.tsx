@@ -9,6 +9,7 @@ import { fromDateString } from "@/utils/date";
 import TimeTableConfigure from "../../contexts/TimeTableConfigure";
 import { getScheduleLayout } from "../../utils/scheduleLayout";
 import ScheduleEventDialog from "./ScheduleEventDialog";
+import { toHtmlColor } from "@/utils/color-palette";
 
 type ScheduleState =
     | { status: "loading" }
@@ -36,8 +37,8 @@ const ScheduleEvents = ({ date, events }: { date: string; events: CalendarEvent[
                         height: (endMinute - startMinute) * pixelsPerMinute,
                         left: lane === 0 ? 0 : `min(${lane * 8}px, ${lane * 65 / (laneCount - 1)}%)`,
                         zIndex: lane + 1,
-                        boxShadow: `inset 2px 0 ${event.color}`,
-                        backgroundColor: `color-mix(in srgb, color-mix(in srgb, ${event.color} 15%, white) 80%, transparent)`,
+                        boxShadow: `inset 2px 0 ${toHtmlColor(event.color)}`,
+                        backgroundColor: `color-mix(in srgb, color-mix(in srgb, ${toHtmlColor(event.color)} 15%, white) 80%, transparent)`,
                     }}
                     sx={{
                         position: "absolute",

@@ -1,3 +1,4 @@
+import type { ColorId } from "@/utils/color-palette";
 import type { TimeBlockStatus } from "./statics"
 import type { Time } from "@/utils/time"
 
@@ -15,7 +16,7 @@ export type TimeBlockSource = {
     width: number,
     startAt: Time | null,
     tasks: TimeBlockTask[],
-    color: string,
+    color: ColorId,
     fromTemplateBlockSource?: never,
 }
 
@@ -23,7 +24,7 @@ export type TemplateBlockSource = {
     id: number,
     title: string,
     width: number,
-    color: string,
+    color: ColorId,
 }
 
 /** サーバー登録前の入力。永続化されたIDは持たない。 */

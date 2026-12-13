@@ -1,3 +1,4 @@
+import { toHtmlColor } from "@/utils/color-palette";
 import { getBlockDisplayWidth } from "../utils/blockValidation";
 import { Paper } from "@mui/material"
 import CHTypography from "@/components/CHTypography";
@@ -26,7 +27,7 @@ const TimeBlockView: FC<TimeBlockViewProps> = ({ source, ref, sx, ...rest }) => 
             ref={ref}
             {...rest}
             sx={{
-                bgcolor: source.color,
+                bgcolor: toHtmlColor(source.color),
                 color: "white",
                 display: "inline-flex",
                 overflowWrap: "anywhere",

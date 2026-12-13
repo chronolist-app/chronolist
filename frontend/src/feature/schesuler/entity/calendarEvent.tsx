@@ -4,6 +4,7 @@ import type { CalendarEventApi } from "../types/api";
 import type { ScheduleKind } from "../types/statics";
 import { fromDateString, fromDateTimeString } from "@/utils/date";
 import { fromTimedRange } from "./allDayRange";
+import { toColorId, toHtmlColor, type ColorId } from "@/utils/color-palette";
 
 type CalendarEventConstructorOptions = {
     id?: number;
@@ -30,7 +31,7 @@ class CalendarEvent {
     // 終日予定の範囲に含まれない終了日。
     private _endDate?: Date;
     title: string;
-    color: string;
+    color: ColorId;
     memo?: string;
 
     constructor(
@@ -81,7 +82,7 @@ class CalendarEvent {
         this._clientId = options.clientId || uuidv4();
         this._kind = options.kind;
         this.title = options.title;
-        this.color = options.color;
+        this.color = toColorId(options.color);
         this.memo = options.memo || undefined;
 
         switch (options.kind) {
@@ -204,8 +205,8 @@ class CalendarEvent {
             allDay: this.kind == "ALL_DAY",
             start: s,
             end: e,
-            borderColor: this.color,
-            textColor: this.color,
+            borderColor: toHtmlColor(this.color),
+            textColor: toHtmlColor(this.color),
         }
     }
 
