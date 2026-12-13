@@ -1,3 +1,4 @@
+import { selectDropdownOption } from "./dropdown";
 import type { Locator, Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { test, expect, requestFromBrowser, fillTodoDraft, submitTodoDraft, verifySavedTodo } from './fixtures';
@@ -49,7 +50,7 @@ test.describe('TimeBlocking作成', () => {
                 await page.getByRole('button', { name: form.button, exact: true }).click();
                 const dialog = page.getByRole('dialog');
                 const title = dialog.getByRole('textbox', { name: form.title, exact: true });
-                const color = dialog.getByRole('textbox', { name: form.color, exact: true });
+                const color = dialog.getByRole('combobox', { name: form.color, exact: true });
                 const registerURL = `${environment.apiBaseURL}/api/timeblocking/${form.api}/register`;
                 let requests = 0;
                 page.on('request', request => {
@@ -73,8 +74,8 @@ test.describe('TimeBlocking作成', () => {
                 await expect(dialog.getByLabel('幅', { exact: true })).toBeFocused();
                 await dialog.getByLabel('幅', { exact: true }).press('Tab');
                 await expect(color).toBeFocused();
-                await color.fill('  red  ');
-                await expect(color).toHaveValue('red');
+                await selectDropdownOption(color, 'RED');
+                await expect(color).toContainText('RED');
                 for (const field of [title, color]) {
                     const box = await field.boundingBox();
                     expect(box).not.toBeNull();
@@ -93,7 +94,7 @@ test.describe('TimeBlocking作成', () => {
                 await dialog.getByRole('button', { name: '作成', exact: true }).click();
                 try {
                     await expect(title).toBeDisabled();
-                    await expect(color).toBeDisabled();
+                    await expect(color).toHaveAttribute('aria-disabled', 'true');
                     await expect(dialog.getByLabel('幅', { exact: true })).toBeDisabled();
                     await expect(dialog.getByRole('button', { name: '作成中…', exact: true })).toBeDisabled();
                     await expect(dialog.getByRole('button', { name: 'キャンセル', exact: true })).toBeDisabled();
@@ -102,14 +103,14 @@ test.describe('TimeBlocking作成', () => {
                 }
                 const response = await registered;
                 expect(response.ok()).toBeTruthy();
-                expect(response.request().postDataJSON()).toEqual(expect.objectContaining({ title: form.value.trim(), color: 'red' }));
+                expect(response.request().postDataJSON()).toEqual(expect.objectContaining({ title: form.value.trim(), color: 'RED' }));
                 expect(requests).toBe(1);
                 await expect(dialog).toHaveCount(0);
                 await expect(page.getByLabel(form.area, { exact: true }).getByText(form.value.trim(), { exact: true })).toBeVisible();
 
                 const reloaded = page.waitForResponse(response => response.url() === `${environment.apiBaseURL}/api/timeblocking/${form.api}/${form.list}` && response.ok());
                 await page.reload();
-                expect(await (await reloaded).json()).toEqual(expect.arrayContaining([expect.objectContaining({ title: form.value.trim(), color: 'red' })]));
+                expect(await (await reloaded).json()).toEqual(expect.arrayContaining([expect.objectContaining({ title: form.value.trim(), color: 'RED' })]));
                 await expect(page.getByLabel(form.area, { exact: true }).getByText(form.value.trim(), { exact: true })).toBeVisible();
             });
         }

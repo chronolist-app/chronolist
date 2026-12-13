@@ -12,7 +12,7 @@ import TimeRange from "./timeBlockDetailPanelComponents/TimeRange";
 import Width from "./timeBlockDetailPanelComponents/Width";
 import TimeBlockTasks from "./timeBlockDetailPanelComponents/TimeBlockTasks";
 import DeleteButton from "./timeBlockDetailPanelComponents/DeleteButton";
-import { update, updateStartAt, deleteApi } from "../api/timeBlockApi";
+import { update, deleteApi } from "../api/timeBlockApi";
 
 import TimeTableConfigure from "../contexts/TimeTableConfigure";
 
@@ -132,7 +132,7 @@ const TimeBlockDetailPanel: FC = () => {
         if (!editedBlock.id) throw new Error("id is not still set: waiting for server response.");
         if (editedBlock) {
             reflectBlockToRepository(editedBlock);
-            updateStartAt(editedBlock.id, editedBlock.startAt);
+            update(editedBlock);
         }
     }, [block, setBlock, reflectBlockToRepository]);
 

@@ -59,7 +59,7 @@ test('Schedulerカラーの旧値取得・メモ更新・再取得を維持す�
     await page.reload();
     await event.click();
     await expect(color).toHaveText('BLUE');
-    await expect(event).toHaveCSS('color', 'rgb(0, 0, 255)');
+    await expect(event.locator('.fc-event-main')).toHaveCSS('color', 'rgb(0, 0, 255)');
 });
 for (const width of [375, 1280]) {
     test(`ToDo期日種別の同期・更新を維持する (${width}px)`, async ({ page, account, environment }) => {

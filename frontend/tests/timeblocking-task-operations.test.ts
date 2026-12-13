@@ -13,7 +13,7 @@ const deferred = <T>() => {
 const task = (id = 1): TimeBlockTask => ({ id, timeBlockId: 7, title: "保存済み" });
 const block = (width: number, start: number, id = 7): TimeBlockSource => ({
     id, title: "ブロック", status: "PLACED", timeTableId: 1,
-    width, startAt: new Time(start), tasks: [task()], color: "red",
+    width, startAt: new Time(start), tasks: [task()], color: "RED",
 });
 
 for (const [label, width, start] of [["正常", 30, 540], ["幅不正", 0, 540], ["日またぎ", 60, 1430]] as const) {

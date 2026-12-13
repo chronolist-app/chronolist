@@ -6,7 +6,7 @@ import { getTimeBlockLayout } from "../src/feature/timeblocking/utils/timeBlockL
 
 const block = (id: string, start: number, end: number): TimeBlockSource => ({
     id: id.charCodeAt(0), startAt: new Time(start * 60), width: (end - start) * 60,
-    status: "PLACED", timeTableId: 1, title: id, tasks: [], color: "",
+    status: "PLACED", timeTableId: 1, title: id, tasks: [], color: "GRAY",
 });
 const positions = (blocks: TimeBlockSource[]) => getTimeBlockLayout(blocks)
     .map(({ block, columnIndex, columnCount }) => [block.title, columnIndex, columnCount]);

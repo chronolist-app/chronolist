@@ -1,3 +1,4 @@
+import { toColorId } from "@/utils/color-palette";
 import type { TemplateBlockApi, TimeBlockApi } from "../types/api";
 import type { TemplateBlockSource, TimeBlockSource } from "../types/blockSourceTypes";
 import { Time } from "@/utils/time";
@@ -20,7 +21,7 @@ export const toTimeBlockSource = (api: TimeBlockApi): TimeBlockSource => {
         width: api.width,
         startAt: api.startAt ? new Time(api.startAt) : null,
         tasks: api.tasks?.map(task => toTimeBlockTask(task)) || [],
-        color: api.color,
+        color: toColorId(api.color),
     };
 };
 
@@ -36,6 +37,6 @@ export const toTemplateBlockSource = (api: TemplateBlockApi): TemplateBlockSourc
 
         title: api.title,
         width: api.width,
-        color: api.color,
+        color: toColorId(api.color),
     };
 };

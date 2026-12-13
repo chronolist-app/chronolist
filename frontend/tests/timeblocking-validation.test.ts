@@ -17,7 +17,7 @@ test("23:59の1分は受理し、24:00開始・日またぎ・負の逆算開始
     for (const [start, width] of [[1440,1],[1441,1],[1439,2],[-1,60]]) assert.ok(check(start,width));
 });
 test("不正幅と既存の日またぎデータを変更せず表示可能にする", () => {
-    const blocks = [NaN, Infinity, -1, 0, 1441, 60].map((width, i) => ({ width, status: "PLACED" as const, startAt: new Time(1410), timeTableId: 1, id: i, title: "既存", tasks: [], color: "red" }));
+    const blocks = [NaN, Infinity, -1, 0, 1441, 60].map((width, i) => ({ width, status: "PLACED" as const, startAt: new Time(1410), timeTableId: 1, id: i, title: "既存", tasks: [], color: "RED" as const }));
     const layout = getTimeBlockLayout(blocks);
     assert.equal(layout.length, blocks.length);
     assert.deepEqual(layout.map(item => [item.columnIndex, item.columnCount]), [[0,6],[1,6],[2,6],[3,6],[4,6],[5,6]]);
@@ -28,7 +28,7 @@ test("不正幅と既存の日またぎデータを変更せず表示可能に�
 });
 
 test("不正幅で後続の衝突グループを汚染しない", () => {
-    const make = (width: number, start: number, id: string) => Object.freeze({ width, startAt: new Time(start), status: "PLACED" as const, timeTableId: 1, id: id.charCodeAt(0), title: id, tasks: [], color: "red" });
+    const make = (width: number, start: number, id: string) => Object.freeze({ width, startAt: new Time(start), status: "PLACED" as const, timeTableId: 1, id: id.charCodeAt(0), title: id, tasks: [], color: "RED" as const });
     for (const width of [NaN, Infinity, 0, -1, 1441]) {
         const invalid = make(width, 540, "invalid");
         const blocks = [invalid, make(30, 600, "first"), make(30, 615, "second"), make(30, 660, "last")];
