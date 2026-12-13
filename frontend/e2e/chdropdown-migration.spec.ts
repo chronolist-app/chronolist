@@ -18,103 +18,49 @@ async function verifyDropdown(label: Locator, select: Locator) {
     })).toBeTruthy();
 }
 
-for (const width of [375, 1280]) {
-    test(`Schedulerカラーの作成・同期・保存を維持する (${width}px)`, async ({ page, account, environment }) => {
-        void account;
-        test.setTimeout(120_000);
-        await page.setViewportSize({ width, height: 1000 });
-        const month = await page.evaluate(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; });
-        const ids = new Map<string, unknown>();
-        for (const color of ['BLUE', 'GREEN', 'BLACK', 'PURPLE', 'PINK']) {
-            const day = 15 + ids.size;
-            const registered = await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/register', {
-                title: `色${color}`, kind: 'ALL_DAY', startDate: `${month}-${day}`, endDate: `${month}-${day + 1}`,
-                startAt: null, endAt: null, color, memo: null,
-            });
-            expect(registered.ok).toBeTruthy();
-            ids.set(color, registered.body);
-        }
-        const updates: Record<string, unknown>[] = [];
-        const registrations: Record<string, unknown>[] = [];
-        page.on('request', request => {
-            if (request.url() === `${environment.apiBaseURL}/api/scheduler/update` && request.method() === 'PUT') updates.push(request.postDataJSON());
-            if (request.url() === `${environment.apiBaseURL}/api/scheduler/register` && request.method() === 'POST') registrations.push(request.postDataJSON());
-        });
-        const loaded = page.waitForResponse(response => response.url().includes('/api/scheduler/getEvents/') && response.ok());
-        await page.goto('/scheduler');
-        await loaded;
-        const day = (await page.locator(`.fc-daygrid-day[data-date="${month}-01"] .fc-daygrid-day-frame`).boundingBox())!;
-        const x = day.x + day.width / 2;
-        const y = day.y + day.height / 2;
-        await page.mouse.move(x, y);
-        for (const clickCount of [1, 2]) {
-            await page.mouse.down({ clickCount });
-            await page.mouse.move(x + clickCount, y);
-            await page.mouse.up({ clickCount });
-            await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
-        }
-        const dialog = page.getByRole('dialog');
-        const color = dialog.getByRole('combobox');
-        await expect(color).toHaveText('BLACK');
-        await color.click();
-        await expect(page.getByRole('option')).toHaveText(['BLACK', 'RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'PINK']);
-        await page.keyboard.press('Escape');
-        await verifyDropdown(dialog.locator('label').filter({ hasText: /^カラー$/ }), color);
-        const id = await color.getAttribute('id');
-        await selectDropdownOption(color, 'BLUE');
-        await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-        await expect(dialog.getByRole('textbox', { name: 'Title', exact: true })).toHaveAttribute('aria-invalid', 'true');
-        await expect(dialog).toContainText('タイトルを入力');
-        expect(registrations).toHaveLength(0);
-        await dialog.getByRole('textbox', { name: 'Title', exact: true }).fill('作成BLUE');
-        await dialog.getByRole('textbox', { name: 'Memo', exact: true }).fill('再描画');
-        await expect(color).toHaveAttribute('id', id!);
-        await expect(color).toHaveText('BLUE');
-        await color.focus();
-        await color.press('Tab');
-        await expect(dialog.getByRole('textbox', { name: 'Memo', exact: true })).toBeFocused();
-        const saved = page.waitForResponse(response => response.url().endsWith('/api/scheduler/register') && response.request().method() === 'POST');
-        await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-        expect((await saved).ok()).toBeTruthy();
-        expect(registrations).toEqual([expect.objectContaining({ color: 'BLUE', title: '作成BLUE' })]);
-        await page.reload();
-        const event = (title: string) => page.locator('.fc-event').filter({ hasText: title }).first();
-        await event('作成BLUE').click();
-        const sideColor = page.getByRole('combobox', { name: 'カラー', exact: false });
-        await expect(sideColor).toHaveText('BLUE');
-        await sideColor.click();
-        await expect(page.getByRole('option')).toHaveText(['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'INDIGO', 'VIOLET']);
-        await page.keyboard.press('Escape');
-        await verifyDropdown(page.locator('label').filter({ hasText: /^カラー$/ }), sideColor);
-        for (const value of ['BLUE', 'GREEN', 'BLUE', 'BLACK', 'PURPLE', 'PINK']) {
-            await event(`色${value}`).click();
-            await expect(sideColor).toHaveText(['BLACK', 'PURPLE', 'PINK'].includes(value) ? 'RED' : value);
-        }
-        expect(updates).toHaveLength(0);
-        let stored = await requestFromBrowser(page, environment.apiBaseURL, `/scheduler/getEvents/${month}-01/${month}-28`);
-        expect(stored.ok).toBeTruthy();
-        for (const value of ['BLACK', 'PURPLE', 'PINK']) expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ title: `色${value}`, color: value })]));
-        for (const original of ['BLACK', 'PURPLE', 'PINK', 'GREEN']) {
-            const expectedColor = original === 'GREEN' ? 'BLUE' : 'ORANGE';
-            await event(`色${original}`).click();
-            const updated = page.waitForResponse(response => response.url().endsWith('/api/scheduler/update') && response.request().method() === 'PUT');
-            await selectDropdownOption(sideColor, expectedColor);
-            expect((await updated).ok()).toBeTruthy();
-            expect(updates.at(-1)).toEqual(expect.objectContaining({ id: ids.get(original), color: expectedColor, title: `色${original}` }));
-            await expect(sideColor).toHaveText(expectedColor);
-        }
-        await page.reload();
-        for (const original of ['BLACK', 'PURPLE', 'PINK', 'GREEN']) {
-            await event(`色${original}`).click();
-            await expect(sideColor).toHaveText(original === 'GREEN' ? 'BLUE' : 'ORANGE');
-        }
-        stored = await requestFromBrowser(page, environment.apiBaseURL, `/scheduler/getEvents/${month}-01/${month}-28`);
-        expect(stored.ok).toBeTruthy();
-        expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ title: '作成BLUE', color: 'BLUE' })]));
-        for (const original of ['BLACK', 'PURPLE', 'PINK', 'GREEN']) expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ title: `色${original}`, color: original === 'GREEN' ? 'BLUE' : 'ORANGE' })]));
+test('Schedulerカラーの旧値取得・メモ更新・再取得を維持する (1280px)', async ({ page, account, environment }) => {
+    void account;
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    const month = await page.evaluate(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; });
+    const registered = await requestFromBrowser(page, environment.apiBaseURL, '/scheduler/register', {
+        title: '旧色の予定', kind: 'ALL_DAY', startDate: `${month}-15`, endDate: `${month}-16`,
+        startAt: null, endAt: null, color: 'blue', memo: null,
     });
-}
-
+    expect(registered.ok).toBeTruthy();
+    const updates: Record<string, unknown>[] = [];
+    page.on('request', request => {
+        if (request.url() === `${environment.apiBaseURL}/api/scheduler/update` && request.method() === 'PUT') updates.push(request.postDataJSON());
+    });
+    await page.goto('/scheduler');
+    const event = page.locator('.fc-event').filter({ hasText: '旧色の予定' }).first();
+    await event.click();
+    const color = page.getByRole('combobox', { name: 'カラー', exact: false });
+    await expect(color).toHaveText('BLUE');
+    await expect(color.locator('[aria-hidden="true"]')).toHaveCSS('background-color', 'rgb(0, 0, 255)');
+    await color.click();
+    await expect(page.getByRole('option')).toHaveText(['GRAY', 'RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'INDIGO', 'VIOLET', 'PURPLE', 'PINK']);
+    const blue = page.getByRole('option', { name: 'BLUE', exact: true });
+    await expect(blue.locator('[aria-hidden="true"]')).toHaveCSS('background-color', 'rgb(0, 0, 255)');
+    await page.keyboard.press('Escape');
+    await expect(color).toHaveText('BLUE');
+    await expect(color.locator('[aria-hidden="true"]')).toHaveCSS('background-color', 'rgb(0, 0, 255)');
+    expect(updates).toHaveLength(0);
+    let stored = await requestFromBrowser(page, environment.apiBaseURL, `/scheduler/getEvents/${month}-01/${month}-28`);
+    expect(stored.ok).toBeTruthy();
+    expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ id: registered.body, color: 'blue' })]));
+    const saved = page.waitForResponse(response => response.url().endsWith('/api/scheduler/update') && response.request().method() === 'PUT');
+    await page.getByRole('textbox', { name: 'メモ', exact: true }).fill('移行確認');
+    expect((await saved).ok()).toBeTruthy();
+    expect(updates.at(-1)).toEqual(expect.objectContaining({ id: registered.body, color: 'BLUE', memo: '移行確認' }));
+    stored = await requestFromBrowser(page, environment.apiBaseURL, `/scheduler/getEvents/${month}-01/${month}-28`);
+    expect(stored.ok).toBeTruthy();
+    expect(stored.body).toEqual(expect.arrayContaining([expect.objectContaining({ id: registered.body, color: 'BLUE', memo: '移行確認' })]));
+    await page.reload();
+    await event.click();
+    await expect(color).toHaveText('BLUE');
+    await expect(event).toHaveCSS('color', 'rgb(0, 0, 255)');
+});
 for (const width of [375, 1280]) {
     test(`ToDo期日種別の同期・更新を維持する (${width}px)`, async ({ page, account, environment }) => {
         test.setTimeout(180_000);

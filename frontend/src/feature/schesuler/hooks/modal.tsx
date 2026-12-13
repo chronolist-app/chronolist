@@ -16,6 +16,8 @@ import SelectedCalendarEventContext from "../components/contexts/selected-event"
 import CHTextField from "@/components/CHTextField";
 import CHDateTimePicker from "@/components/CHDateTimePicker";
 import CHDatePicker from "@/components/CHDatePicker";
+import { COLOR_OPTIONS } from "@/components/color-options";
+import { DEFAULT_COLOR_ID, type ColorId } from "@/utils/color-palette";
 
 
 /** 予定の作成フォームと、入力・保存操作を提供する。 */
@@ -153,7 +155,7 @@ const useRegisterEventModal = () => {
                 <CHDropdown
                     id={colorId}
                     aria-labelledby={`${colorId}-label`}
-                    options={["BLACK", "RED", "ORANGE", "YELLOW", "GREEN", "BLUE", "PURPLE", "PINK"].map(color => ({ value: color, label: color }))}
+                    options={COLOR_OPTIONS}
                     onChange={(color) => setValues((v) => ({ ...v, color }))}
                     value={values.color}
                     fullWidth
@@ -245,7 +247,7 @@ interface ModalFormValues {
     kind: ScheduleKind;
     start: Dayjs | null;
     end: Dayjs | null;
-    color: string;
+    color: ColorId;
     memo: string;
 };
 
@@ -255,7 +257,7 @@ const initialModalFormValues = (): ModalFormValues => {
         kind: "ALL_DAY",
         start: dayjs(),
         end: dayjs(),
-        color: "BLACK",
+        color: DEFAULT_COLOR_ID,
         memo: "",
     }
 };

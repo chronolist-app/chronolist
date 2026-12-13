@@ -2,23 +2,13 @@ import CHDropdown from "@/components/CHDropdown"
 import { Stack } from "@mui/material"
 import { useId, type FC } from "react"
 import CHTypography from "@/components/CHTypography";
+import { COLOR_OPTIONS } from "@/components/color-options";
+import type { ColorId } from "@/utils/color-palette";
 
 type ColorProps = {
-    color: string
-    onChange: (color: string) => void
+    color: ColorId
+    onChange: (color: ColorId) => void
 }
-
-// 色の候補
-// 将来的にはアプリケーション共通の候補を実装してそれを使用する
-const colors: string[] = [
-    "RED",
-    "ORANGE",
-    "YELLOW",
-    "GREEN",
-    "BLUE",
-    "INDIGO",
-    "VIOLET",
-]
 
 /** 色の独立ラベルと候補の選択操作を表示する。 */
 const Color: FC<ColorProps> = ({ color, onChange }) => {
@@ -30,9 +20,9 @@ const Color: FC<ColorProps> = ({ color, onChange }) => {
                 <CHDropdown
                     id={colorId}
                     aria-labelledby={`${colorId}-label`}
-                    options={colors.map(value => ({ value, label: value }))}
+                    options={COLOR_OPTIONS}
                     onChange={onChange}
-                    value={colors.includes(color) ? color : colors[0]}
+                    value={color}
                     fullWidth
                 />
             </Stack>
