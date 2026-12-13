@@ -24,6 +24,11 @@ H2とセッションは各Backendに独立し、FEの専用OriginはComposeか�
 CLIではbackendから `sh ./gradlew bootRun --args='--spring.profiles.active=dev'`。
 テストは `sh ./gradlew test`（詳細はsrc/test/README.md）。
 
+### 開発用初期ユーザー
+devプロファイルでは、以下のユーザーでログインが可能である。
+- ログインID: `admin`
+- パスワード: `Chronolist1436`
+
 ## 本番
 
 実行環境で以下を設定する。認証情報はリポジトリに保存しない。
