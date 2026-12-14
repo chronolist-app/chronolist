@@ -23,6 +23,16 @@ const inherit = <CHTypography variant="inherit" as="dt" style={{ fontSize: 20 }}
 const h2 = <CHTypography variant="h2" />;
 void [displayTitle, label, inherit, h2];
 
+const nowrap = <CHTypography whiteSpace="nowrap" />;
+const normal = <CHTypography whiteSpace="normal" />;
+const preWrap = <CHTypography whiteSpace="pre-wrap" />;
+const revert = <CHTypography whiteSpace="revert" />;
+// @ts-expect-error whiteSpaceには数値を指定できない
+const invalidWhiteSpace = <CHTypography whiteSpace={1} />;
+// @ts-expect-error MUIのnoWrapは公開しない
+const noWrap = <CHTypography noWrap />;
+void [nowrap, normal, preWrap, revert, invalidWhiteSpace, noWrap];
+
 
 const validEditableText = <EditableText variant="inherit" as="span" style={{ fontSize: 24 }} className="文字" />;
 // @ts-expect-error EditableTextの公開APIにMUI sxは含めない
