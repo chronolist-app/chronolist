@@ -25,3 +25,17 @@ test("全as指定でもvariantの文字スタイルと標準属性を保持す�
         for (const value of ['id="text"', 'aria-label="説明"', 'custom', 'margin-top:7px', 'MuiTypography-h6']) assert.ok(html.includes(value), value);
     }
 });
+
+test("whiteSpaceを文字スタイルへ反映しDOM属性には渡さない", () => {
+    for (const whiteSpace of ["nowrap", "normal"] as const) {
+        const html = render({ whiteSpace, children: "文字" });
+        assert.ok(html.includes(`white-space:${whiteSpace}`));
+        assert.doesNotMatch(html, /<p[^>]*\swhitespace=/i);
+    }
+});
+
+test("whiteSpace省略時は折り返しスタイルを追加せずstyleの上書きを維持する", () => {
+    assert.doesNotMatch(render({ children: "文字" }), /white-space:/);
+    const html = render({ whiteSpace: "nowrap", style: { whiteSpace: "normal" }, children: "文字" });
+    assert.match(html, /<p[^>]*style="white-space:normal"/);
+});

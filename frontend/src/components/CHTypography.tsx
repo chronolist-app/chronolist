@@ -1,6 +1,6 @@
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
-import type { HTMLAttributes } from "react";
+import type { CSSProperties, HTMLAttributes } from "react";
 
 /** 文字の用途を表す。HTML要素はasで独立して選択できる。 */
 export type CHTypographyVariant = "pageTitle" | "sectionTitle" | "title" | "body" | "bodySmall" | "caption" | "displayTitle" | "label" | "inherit";
@@ -11,12 +11,14 @@ export type CHTypographyColor = "inherit" | "text" | "muted" | "danger";
 /** テーマに定義された文字の太さ。 */
 export type CHTypographyWeight = "regular" | "medium" | "bold";
 
-/** 標準HTML属性と、文字の用途・要素・色・太さを指定する。styleは標準CSSとして扱う。 */
+/** 標準HTML属性と、文字の用途・要素・色・太さ・折り返しを指定する。styleは標準CSSとして扱い、明示指定を優先する。 */
 export type CHTypographyProps = Omit<HTMLAttributes<HTMLElement>, "color"> & {
     variant?: CHTypographyVariant;
     as?: CHTypographyElement;
     color?: CHTypographyColor;
     weight?: CHTypographyWeight;
+    /** 文字の折り返し方法。未指定時は既存の文字スタイルを維持する。 */
+    whiteSpace?: CSSProperties["whiteSpace"];
 };
 
 const VARIANTS = {
@@ -32,7 +34,7 @@ const VARIANTS = {
 } as const;
 
 /** テーマの文字スタイルを保ち、用途と文書の見出し構造を分けて指定できる共通文字表示。 */
-const CHTypography = ({ variant = "body", as, color = "inherit", weight, ...attributes }: CHTypographyProps) => {
+const CHTypography = ({ variant = "body", as, color = "inherit", weight, whiteSpace, ...attributes }: CHTypographyProps) => {
     const theme = useTheme();
     const selected = VARIANTS[variant];
     const colors = { inherit: "inherit", text: theme.palette.text.primary, muted: theme.palette.text.secondary, danger: theme.palette.error.main };
@@ -40,7 +42,8 @@ const CHTypography = ({ variant = "body", as, color = "inherit", weight, ...attr
     return <Typography {...attributes} variant={selected.theme} component={as ?? selected.element}
         sx={{ ...(selected.theme === "inherit" ? {
             fontFamily: "inherit", fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit", letterSpacing: "inherit",
-        } : theme.typography[selected.theme]), color: colors[color], ...(weight === undefined ? {} : { fontWeight: weights[weight] }) }} />;
+        } : theme.typography[selected.theme]), color: colors[color], ...(weight === undefined ? {} : { fontWeight: weights[weight] }),
+            ...(whiteSpace === undefined ? {} : { whiteSpace }) }} />;
 };
 
 export default CHTypography;
