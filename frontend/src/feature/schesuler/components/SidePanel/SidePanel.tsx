@@ -13,6 +13,7 @@ import deleteEvent from "../../api/delete";
 import { nextDate, prevDate } from "@/utils/date";
 import { adjustAllDayEnd } from "../../entity/allDayRange";
 import { resolveSelectedCalendarEvent } from "../../utils/selection";
+import { DEFAULT_COLOR_ID, type ColorId } from "@/utils/color-palette";
 
 /**
  * カレンダーイベントの詳細を表示・編集可能にするサイドパネル
@@ -117,7 +118,7 @@ const SidePanel: FC = () => {
         changeCalendarEvent(updatedEvent);
     }
 
-    const handleChangeColor = (color: string) => {
+    const handleChangeColor = (color: ColorId) => {
         if (!targetCalendarEvent) return;
         targetCalendarEvent.color = color;
         changeCalendarEvent(targetCalendarEvent);
@@ -147,6 +148,7 @@ const SidePanel: FC = () => {
                     onDelete={handleDelete}
                 />
                 <Time
+                    key={targetCalendarEvent?.clientId}
                     kind={targetCalendarEvent?.kind || "DATED"}
                     start={targetCalendarEvent?.startAt || targetCalendarEvent?.startDate || new Date()}
                     end={targetCalendarEvent?.endDate
@@ -157,7 +159,7 @@ const SidePanel: FC = () => {
                     onChangeKind={handleChangeKind}
                 />
                 <Color
-                    color={targetCalendarEvent?.color || "RED"}
+                    color={targetCalendarEvent?.color || DEFAULT_COLOR_ID}
                     onChange={handleChangeColor}
                 />
                 <Memo

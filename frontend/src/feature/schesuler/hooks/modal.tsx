@@ -1,22 +1,28 @@
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useContext, useId, useState } from "react";
 import dayjs, { Dayjs } from 'dayjs';
 import type { ScheduleKind } from "../types/statics";
-import { Stack, TextField, Typography } from "@mui/material";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { Stack } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import PullDown from "@/components/pulldown";
+import CHDropdown from "@/components/CHDropdown";
 import useModal from "@/hooks/use-modal";
 import CalendarEvent from "../entity/calendarEvent";
 import { fromInclusiveAllDayRange, fromTimedRange } from "../entity/allDayRange";
 import { prevDate } from "@/utils/date";
-import CheckBox from "@/components/checkbox";
+import CHCheckbox from "@/components/CHCheckbox";
 import registerEvent from "../api/register";
 import CalendarEventsContext from "../components/contexts/calendar-events-context";
 import SelectedCalendarEventContext from "../components/contexts/selected-event";
+import CHTextField from "@/components/CHTextField";
+import CHDateTimePicker from "@/components/CHDateTimePicker";
+import CHDatePicker from "@/components/CHDatePicker";
+import { COLOR_OPTIONS } from "@/components/color-options";
+import { DEFAULT_COLOR_ID, type ColorId } from "@/utils/color-palette";
 
 
+/** 予定の作成フォームと、入力・保存操作を提供する。 */
 const useRegisterEventModal = () => {
+    const colorId = useId();
     const [ values, setValues ] = useState(initialModalFormValues());
     const { setEvents } = useContext(CalendarEventsContext);
     const { setEventClientId: setSelectedEventId } = useContext(SelectedCalendarEventContext);
@@ -31,7 +37,7 @@ const useRegisterEventModal = () => {
         end: null
     });
 
-    const StartDateTimeField = () => {
+    const renderStartDateTimeField = () => {
         const props = {
             value: values.start,
             slotProps: {
@@ -42,50 +48,46 @@ const useRegisterEventModal = () => {
             error: errorMessages.start !== null,
             onChange: (newValue: Dayjs | null) => {
                 setValues((v) => ({ ...v, start: newValue }));
-                errorMessages.start = null;
+                setErrorMessages((v) => ({ ...v, start: null }));
             }
         }
-        if (values.kind === "ALL_DAY") {
-            return (
-                <DatePicker
-                    label="Start Date"
-                    {...props}
-                />
-            );
-        }
         return (
-            <DateTimePicker 
+            <CHDateTimePicker
                 label="Start Date & Time"
-                {...props}
+                value={values.start?.toDate() ?? null}
+                onChange={(newValue) => props.onChange(newValue === null ? null : dayjs(newValue))}
+                helperText={errorMessages.start}
+                error={errorMessages.start !== null}
             />
         )
     }
-    const EndDateTimeField = () => {
-        const props = {
-            value: values.end,
-            slotProps: {
-                textField: {
-                    helperText: errorMessages.end,
-                },
-            },
-            error: errorMessages.end !== null,
-            onChange: (newValue: Dayjs | null) => {
-                setValues((v) => ({ ...v, end: newValue }));
-                errorMessages.end = null;
-            }
-        }
+    const renderEndDateTimeField = () => {
+        const handleChange = (value: Date | null) => {
+            setValues((v) => ({ ...v, end: value === null ? null : dayjs(value) }));
+            setErrorMessages((v) => ({ ...v, end: null }));
+        };
         if (values.kind === "ALL_DAY") {
             return (
-                <DatePicker
-                    label="End Date"
-                    {...props}
-                />
+                <Stack width={246} maxWidth="100%">
+                    <CHDatePicker
+                        fullWidth
+                        label="End Date"
+                        value={values.end === null ? null : values.end.toDate()}
+                        onChange={handleChange}
+                        minDate={values.start?.isValid() ? values.start.toDate() : undefined}
+                        helperText={errorMessages.end}
+                        error={errorMessages.end !== null}
+                    />
+                </Stack>
             );
         }
         return (
-            <DateTimePicker 
+            <CHDateTimePicker
                 label="End Date & Time"
-                {...props}
+                value={values.end?.toDate() ?? null}
+                onChange={handleChange}
+                helperText={errorMessages.end}
+                error={errorMessages.end !== null}
             />
         )
     }
@@ -111,9 +113,8 @@ const useRegisterEventModal = () => {
 
     const renderModalBody = () => (
         <Stack direction={"column"} alignItems={"center"} spacing={2}>
-            <TextField
+            <CHTextField
                 label="Title"
-                variant="outlined"
                 value={values.title}
                 onChange={(e) => {
                     setValues((v) => ({ ...v, title: e.target.value }));
@@ -124,24 +125,44 @@ const useRegisterEventModal = () => {
                 error={errorMessages.title !== null}
             />
             <Stack direction={"column"} alignItems={"end"} spacing={1}>
-                <Stack direction={"row"}>
-                    <Typography>終日</Typography>
-                    <CheckBox defaultChecked={values.kind === "ALL_DAY"} onChange={handleChangeKind} />
+                <Stack direction={"row"} alignItems={"center"}>
+                    <CHTypography>終日</CHTypography>
+                    <CHCheckbox checked={values.kind === "ALL_DAY"} onChange={handleChangeKind} aria-label="終日" />
                 </Stack>
                 <Stack direction={"column"} spacing={1} alignItems={"center"}>
-                    <StartDateTimeField />
+                    {values.kind === "ALL_DAY" ? (
+                        // 終日の開始日と終了日を同じ幅に揃える。
+                        <Stack width={246} maxWidth="100%">
+                            <CHDatePicker
+                                fullWidth
+                                label="Start Date"
+                                value={values.start === null ? null : values.start.toDate()}
+                                onChange={(value) => {
+                                    setValues((v) => ({ ...v, start: value === null ? null : dayjs(value) }));
+                                    setErrorMessages((v) => ({ ...v, start: null }));
+                                }}
+                                helperText={errorMessages.start}
+                                error={errorMessages.start !== null}
+                            />
+                        </Stack>
+                    ) : renderStartDateTimeField()}
                     <ArrowDownwardIcon />
-                    <EndDateTimeField />
+                    {renderEndDateTimeField()}
                 </Stack>
             </Stack>
-            <PullDown
-                items={["BLACK", "RED", "ORANGE", "YELLOW", "GREEN", "BLUE", "PURPLE", "PINK"]}
-                onChange={(color) => setValues((v) => ({ ...v, color }))}
-                defaultValue={values.color}
-            />
-            <TextField
+            <Stack direction="column" style={{ width: "100%" }}>
+                <label id={`${colorId}-label`}><CHTypography as="span" variant="inherit">カラー</CHTypography></label>
+                <CHDropdown
+                    id={colorId}
+                    aria-labelledby={`${colorId}-label`}
+                    options={COLOR_OPTIONS}
+                    onChange={(color) => setValues((v) => ({ ...v, color }))}
+                    value={values.color}
+                    fullWidth
+                />
+            </Stack>
+            <CHTextField
                 label="Memo"
-                variant="outlined"
                 value={values.memo}
                 multiline
                 rows={3}
@@ -226,7 +247,7 @@ interface ModalFormValues {
     kind: ScheduleKind;
     start: Dayjs | null;
     end: Dayjs | null;
-    color: string;
+    color: ColorId;
     memo: string;
 };
 
@@ -236,7 +257,7 @@ const initialModalFormValues = (): ModalFormValues => {
         kind: "ALL_DAY",
         start: dayjs(),
         end: dayjs(),
-        color: "BLACK",
+        color: DEFAULT_COLOR_ID,
         memo: "",
     }
 };

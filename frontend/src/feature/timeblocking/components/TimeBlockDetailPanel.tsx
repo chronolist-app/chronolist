@@ -1,9 +1,10 @@
+import CHButton from "@/components/CHButton";
 import { reflectBlockTasks, type TaskUpdate } from "../utils/taskOperations";
 import { getBlockValidationError, isValidBlockWidth } from "../utils/blockValidation";
-import { Alert, Button, Modal, Stack, Box, type SxProps } from "@mui/material"
+import { Alert, Modal, Stack, Box, type SxProps } from "@mui/material"
 import Title from "./timeBlockDetailPanelComponents/Title"
 import { useCallback, useContext, useEffect, useState, type FC } from "react";
-import SelectedTimeBlockClientId from "../contexts/SelectedTimeBlockClientId";
+import SelectedTimeBlockId from "../contexts/SelectedTimeBlockId";
 import BlockRepositories from "../contexts/BlockRepositories";
 import type { TimeBlockSource } from "../types/blockSourceTypes";
 import { Time } from "@/utils/time";
@@ -11,7 +12,7 @@ import TimeRange from "./timeBlockDetailPanelComponents/TimeRange";
 import Width from "./timeBlockDetailPanelComponents/Width";
 import TimeBlockTasks from "./timeBlockDetailPanelComponents/TimeBlockTasks";
 import DeleteButton from "./timeBlockDetailPanelComponents/DeleteButton";
-import { update, updateStartAt, deleteApi } from "../api/timeBlockApi";
+import { update, deleteApi } from "../api/timeBlockApi";
 
 import TimeTableConfigure from "../contexts/TimeTableConfigure";
 
@@ -51,18 +52,18 @@ const TimeBlockDetailPanel: FC = () => {
     const reflectBlockToRepository = useCallback((block: TimeBlockSource) => {
         switch (block.status) {
             case "PLACED":
-                setBlocksOnTable((blocks) => blocks.map(b => b.clientId === block.clientId ? block : b));
+                setBlocksOnTable((blocks) => blocks.map(b => b.id === block.id ? block : b));
                 break;
             case "HOLD":
-                setBlocksAtField((blocks) => blocks.map(b => b.clientId === block.clientId ? block : b));
+                setBlocksAtField((blocks) => blocks.map(b => b.id === block.id ? block : b));
                 break;
         }
     }, [setBlocksOnTable, setBlocksAtField]);
 
     const {
         selectedTimeBlockId,
-        setSelectedTimeBlockClientId,
-    } = useContext(SelectedTimeBlockClientId);
+        setSelectedTimeBlockId,
+    } = useContext(SelectedTimeBlockId);
 
     // モーダルの表示状態を管理するステート
     const [ open, setOpen ] = useState(false);
@@ -74,7 +75,7 @@ const TimeBlockDetailPanel: FC = () => {
         setValidationError(null);
         setOpen(selectedTimeBlockId !== null);
         if (selectedTimeBlockId === null) return;
-        const selectedBlock = blocksOnTable.find(b => b.clientId === selectedTimeBlockId) || blocksAtField.find(b => b.clientId === selectedTimeBlockId);
+        const selectedBlock = blocksOnTable.find(b => b.id === selectedTimeBlockId) || blocksAtField.find(b => b.id === selectedTimeBlockId);
         setBlock(selectedBlock);
     }, [selectedTimeBlockId, blocksOnTable, blocksAtField]);
 
@@ -82,8 +83,8 @@ const TimeBlockDetailPanel: FC = () => {
      * モーダルが閉じられた際の処理
      */
     const handleClose = useCallback(() => {
-        setSelectedTimeBlockClientId(null);
-    }, [setSelectedTimeBlockClientId]);
+        setSelectedTimeBlockId(null);
+    }, [setSelectedTimeBlockId]);
 
     /** 幅と開始の両方が不正な既存データを、明示操作で同時に修復する。 */
     const handleRepair = async () => {
@@ -131,7 +132,7 @@ const TimeBlockDetailPanel: FC = () => {
         if (!editedBlock.id) throw new Error("id is not still set: waiting for server response.");
         if (editedBlock) {
             reflectBlockToRepository(editedBlock);
-            updateStartAt(editedBlock.id, editedBlock.startAt);
+            update(editedBlock);
         }
     }, [block, setBlock, reflectBlockToRepository]);
 
@@ -170,15 +171,15 @@ const TimeBlockDetailPanel: FC = () => {
 
         switch (block.status) {
             case "PLACED":
-                setBlocksOnTable((blocks) => blocks.filter(b => b.clientId !== block.clientId));
+                setBlocksOnTable((blocks) => blocks.filter(b => b.id !== block.id));
                 break;
             case "HOLD":
-                setBlocksAtField((blocks) => blocks.filter(b => b.clientId !== block.clientId));
+                setBlocksAtField((blocks) => blocks.filter(b => b.id !== block.id));
                 break;
         }
-        setSelectedTimeBlockClientId(null);
+        setSelectedTimeBlockId(null);
         deleteApi(block.id);
-    }, [block, setBlocksOnTable, setBlocksAtField, setSelectedTimeBlockClientId]);
+    }, [block, setBlocksOnTable, setBlocksAtField, setSelectedTimeBlockId]);
 
 
     return (
@@ -193,7 +194,7 @@ const TimeBlockDetailPanel: FC = () => {
                     {block?.status === "PLACED" && !isValidBlockWidth(block.width) &&
                         (!block.startAt || block.startAt.toMinutes() < 0 ||
                             block.startAt.toMinutes() >= 1440 || block.startAt.toMinutes() + slotMinutes > 1440) && (
-                        <Button onClick={handleRepair}>00:00・{slotMinutes}分に修正</Button>
+                        <CHButton onClick={handleRepair} label={`00:00・${slotMinutes}分に修正`} />
                     )}
                     <Title text={block?.title} setText={handleSetText} />
                     {block?.startAt && <TimeRange width={block?.width} startAt={block?.startAt || undefined} setStartAt={handleSetTime} />}

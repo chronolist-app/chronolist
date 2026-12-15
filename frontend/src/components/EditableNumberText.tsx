@@ -1,15 +1,19 @@
-import { Input, Typography, type SxProps, type TypographyVariant } from "@mui/material";
+import CHTypography, { type CHTypographyVariant, type CHTypographyElement } from "./CHTypography";
+import { Input } from "@mui/material";
 import { useEffect, useState, type FC } from "react";
 
 
 type EditableNumberTextProps = {
     value?: number,
+    style?: React.CSSProperties,
     onChange?: (value: number) => void,
-    sx?: SxProps,
-    variant?: TypographyVariant,
+    as?: CHTypographyElement,
+    className?: string,
+    variant?: CHTypographyVariant,
 };
 
-const EditableNumberText: FC<EditableNumberTextProps> = ({ value, onChange, sx, variant }) => {
+/** ダブルクリックで編集し、Enter・Escape・blurで値を確定する文字表示。 */
+const EditableNumberText: FC<EditableNumberTextProps> = ({ value, onChange, style, as, className, variant }) => {
     
     const [ isEditing, setIsEditing ] = useState(false);
     const [ number, setNumber ] = useState<number>(value || 0);
@@ -28,11 +32,13 @@ const EditableNumberText: FC<EditableNumberTextProps> = ({ value, onChange, sx, 
     };
 
     const textNode = (
-        <Typography
+        <CHTypography
             variant={variant}
+            as={as}
             onDoubleClick={() => setIsEditing(true)}
-            sx={sx}
-        >{number}</Typography>
+            className={className}
+            style={style}
+        >{number}</CHTypography>
     );
     const editNode = (
         <Input
@@ -42,7 +48,8 @@ const EditableNumberText: FC<EditableNumberTextProps> = ({ value, onChange, sx, 
             onChange={(e) => setNumber(Number(e.target.value))}
             onKeyDown={(e) => {handleKeyDown(e);}}
             onBlur={handleFinishEdit}
-            sx={sx}
+            className={className}
+            style={style}
         />
     );
 

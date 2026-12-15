@@ -1,6 +1,11 @@
+import RegionLoadFeedback from "./RegionLoadFeedback";
+import { loadRegion } from "../utils/load-region";
+import type { RegionLoadStatus } from "../types/regionLoadTypes";
 import { useContext, type FC, useLayoutEffect, useMemo, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
-import { Alert, Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
+import "./timeblocking-typography.css";
 import { isAxiosError } from "axios";
 
 import { TIMETABLE_ID } from "../static/droppableId";
@@ -60,7 +65,7 @@ const Table: FC = () => {
             }}
         >
             {blockLayout.map(({ block, columnIndex, columnCount }) => (
-                <TimeBlock key={block.clientId} source={block} conlumnIndex={columnIndex} maxColumnIndex={columnCount} />
+                <TimeBlock key={block.id} source={block} conlumnIndex={columnIndex} maxColumnIndex={columnCount} />
             ))}
             {previewBlock?.startAt && previewBlock.timeTableId === timeTableId && (
                 <TimeBlockView source={previewBlock} sx={{
@@ -77,6 +82,7 @@ const Table: FC = () => {
 }
 
 
+/** タイムテーブルの取得状況と日付ごとの内容を表示する。 */
 const TimeTable: FC = () => {
 
     const {
@@ -92,7 +98,8 @@ const TimeTable: FC = () => {
     } = useContext(BlockRepositories);
 
     const [ table, setTable ] = useState<TimeTableSource>();
-    const [loadError, setLoadError] = useState(false);
+    const [loadStatus, setLoadStatus] = useState<RegionLoadStatus>("loading");
+    const [retryCount, setRetryCount] = useState(0);
 
     const location = useLocation();
     const date = useMemo(() => {
@@ -107,17 +114,15 @@ const TimeTable: FC = () => {
     }, [location]);
 
     useLayoutEffect(() => {
-        let ignore = false;
         setTable(undefined);
-        setLoadError(false);
         setTimeTableId(-1);
         setBlocksOnTable([]);
 
-        const loadTable = async () => {
+        const loadTable = async (isActive: () => boolean) => {
             try {
                 return await getByDate(date);
             } catch (error) {
-                if (ignore || !(error instanceof NotFoundError)) throw error;
+                if (!isActive() || !(error instanceof NotFoundError)) throw error;
                 try {
                     await createAt(date);
                 } catch (createError) {
@@ -127,17 +132,12 @@ const TimeTable: FC = () => {
             }
         };
 
-        loadTable().then(result => {
-            if (ignore) return;
+        return loadRegion(loadTable, result => {
             setTable(result);
             setBlocksOnTable(result.blocks.filter(block => block.timeTableId === result.id && isPositionedBlock(block)));
             setTimeTableId(result.id);
-        }).catch(() => {
-            if (!ignore) setLoadError(true);
-        });
-
-        return () => { ignore = true; };
-    }, [date, location, setBlocksOnTable, setTimeTableId, tableRevision]);
+        }, setLoadStatus);
+    }, [date, location, setBlocksOnTable, setTimeTableId, tableRevision, retryCount]);
 
     return (
         <Box
@@ -150,8 +150,7 @@ const TimeTable: FC = () => {
                 border: 1,
             }}
         >
-            <Typography sx={{fontSize: 30}}>{table && toDateString(table.date)}</Typography>
-            {loadError && <Alert severity="error">タイムテーブルを読み込めませんでした。</Alert>}
+            <CHTypography className="ch-timeblocking-date">{table && toDateString(table.date)}</CHTypography>
             <Box
                 sx={{
                     display: "grid",
@@ -160,12 +159,12 @@ const TimeTable: FC = () => {
                     gridTemplateRows: `auto ${tableHeight}px`,
                 }}
             >
-                <Typography component="h2" variant="subtitle2" sx={{ gridArea: "scheduleHeading", px: { xs: 0, sm: 0.5 }, overflowWrap: "anywhere" }}>
+                <CHTypography as="h2" variant="label" className="ch-timeblocking-schedule-heading">
                     予定
-                </Typography>
-                <Typography component="h2" variant="subtitle2" sx={{ gridArea: "tableHeading", px: 0.5, overflowWrap: "anywhere" }}>
+                </CHTypography>
+                <CHTypography as="h2" variant="label" className="ch-timeblocking-table-heading">
                     タイムブロック
-                </Typography>
+                </CHTypography>
                 <Legend />
                 <Box
                     sx={{
@@ -184,7 +183,11 @@ const TimeTable: FC = () => {
                     }}
                 />
                 <ScheduleArea key={date} date={date} />
-                <Table />
+                {loadStatus === "success" ? <Table /> : (
+                    <Box sx={{ gridArea: "table", position: "relative", bgcolor: "background.paper" }} aria-busy={loadStatus === "loading"}>
+                        <RegionLoadFeedback status={loadStatus} label="タイムテーブル" onRetry={() => setRetryCount(count => count + 1)} />
+                    </Box>
+                )}
             </Box>
         </Box>
     )

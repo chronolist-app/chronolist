@@ -1,12 +1,16 @@
+import CHDropdown from "@/components/CHDropdown";
+import { COLOR_OPTIONS } from "@/components/color-options";
+import { DEFAULT_COLOR_ID, type ColorId } from "@/utils/color-palette";
+import CHButton from "@/components/CHButton";
+import CHTextField from "@/components/CHTextField";
 import { isValidUiBlockWidth } from "../utils/blockValidation";
-import { useCallback, useContext, useState, type FC } from "react"
+import { useCallback, useContext, useRef, useState, type FC } from "react"
 
-import { v4 as uuidv4 } from "uuid";
 import BlockRepositories from "../contexts/BlockRepositories"
 import TimeTableConfigure from "../contexts/TimeTableConfigure";
-import type { TemplateBlockSource } from "../types/blockSourceTypes";
+import type { TemplateBlockInput } from "../types/blockSourceTypes";
 import { register } from "../api/templateBlockApi";
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from "@mui/material";
+import { Alert, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from "@mui/material";
 import BlockWidthField from "@/components/BlockWidthField";
 
 
@@ -15,6 +19,7 @@ type CreateTemplateBlockDialogProps = {
     setOpen: (open: boolean) => void,
 }
 
+/** テンプレートブロックの入力と非同期の作成操作を表示する。 */
 const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, setOpen }) => {
     const {
         setTemplateBlocks,
@@ -28,9 +33,12 @@ const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, s
     const [ titleHasError, setTitleHasError ] = useState<boolean>(false);
     const [ width, setWidth ] = useState<number>(slotMinutes);
     const [ widthHasError, setWidthHasError ] = useState<boolean>(false);
-    const [ color, setColor ] = useState<string>("gray");
+    const [ color, setColor ] = useState<ColorId>(DEFAULT_COLOR_ID);
 
-    const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState(false);
+
+    const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setTitle(e.target.value.trim());
         setTitleHasError(false);
     };
@@ -38,27 +46,27 @@ const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, s
         setWidth(width);
         setWidthHasError(false);
     };
-    const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setColor(e.target.value.trim());
-    };
 
     const handleClose = () => {
         setOpen(false);
         setTitle("");
         setWidth(slotMinutes);
-        setColor("gray");
+        setColor(DEFAULT_COLOR_ID);
+        setSaveError(false);
     };
 
-    const buildBlock = useCallback((): TemplateBlockSource => {
+    const buildBlock = useCallback((): TemplateBlockInput => {
         return {
-            clientId: uuidv4(),
             title,
             width,
             color,
         }
     }, [title, width, color]);
 
+    const savingRef = useRef(false);
+
     const handleClick = async () => {
+        if (savingRef.current) return;
         if (!title) {
             setTitleHasError(true);
             return;
@@ -68,19 +76,31 @@ const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, s
             return;
         }
         const block = buildBlock();
-        setTemplateBlocks((blocks) => [...blocks, block]);
-        handleClose();
-
-        block.id = await register(block);
+        savingRef.current = true;
+        setSaving(true);
+        setSaveError(false);
+        try {
+            const id = await register(block);
+            setTemplateBlocks(blocks => [...blocks, { ...block, id }]);
+            handleClose();
+        } catch {
+            setSaveError(true);
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
+        }
     };
 
     return (
         <>
-            <Dialog open={open} onClose={handleClose}>
+            <Dialog open={open} onClose={saving ? undefined : handleClose}>
                 <DialogTitle>テンプレートブロックを作成</DialogTitle>
-                <DialogContent>
+                <DialogContent aria-busy={saving}>
+                    <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0 }}>
                     <Stack spacing={3} sx={{padding: 1}}>
-                        <TextField
+                        {saveError && <Alert severity="error">テンプレートブロックを作成できませんでした。</Alert>}
+                        <CHTextField
+                            disabled={saving}
                             label="タイトル"
                             value={title}
                             onChange={handleTitleChange}
@@ -94,16 +114,18 @@ const CreateTemplateBlockDialog: FC<CreateTemplateBlockDialogProps> = ({ open, s
                             helperText={widthHasError ? "幅は1〜1440分でスロットの倍数にしてください" : ""}
                             label={"幅"}
                         />
-                        <TextField
+                        <CHDropdown
+                            disabled={saving}
                             label="色"
                             value={color}
-                            onChange={handleColorChange}
+                            onChange={setColor} options={COLOR_OPTIONS} fullWidth
                         />
                     </Stack>
+                    </fieldset>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleClose}>キャンセル</Button>
-                    <Button onClick={handleClick}>作成</Button>
+                    <CHButton variant="secondary" appearance="text" onClick={handleClose} disabled={saving} label="キャンセル" />
+                    <CHButton onClick={handleClick} disabled={saving} startIcon={saving ? <CircularProgress size={16} /> : undefined} label={saving ? "作成中…" : "作成"} />
                 </DialogActions>
             </Dialog>
         </>

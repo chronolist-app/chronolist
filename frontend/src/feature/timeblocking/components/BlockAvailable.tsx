@@ -1,35 +1,20 @@
 import { DragOverlay, useDndMonitor, type DragEndEvent } from "@dnd-kit/core";
-import { Alert, Snackbar } from "@mui/material";
+import { Backdrop, CircularProgress } from "@mui/material";
+import { useSnackbar } from "notistack";
 import { useContext, useLayoutEffect, useRef, useState, type FC, type ReactElement } from "react";
 import { useLocation } from "react-router-dom";
-import { v4 as uuidv4 } from "uuid";
 
-import type { TemplateBlockSource, TimeBlockSource } from "../types/blockSourceTypes";
+import type { TemplateBlockSource, TimeBlockSource, DraggableBlock, TimeBlockInput } from "../types/blockSourceTypes";
 import { Time } from "@/utils/time";
 import TimeTableConfigure from "../contexts/TimeTableConfigure";
 import BlockRepositories from "../contexts/BlockRepositories";
 import TimeBlockView from "./TimeBlockView";
-import { BLOCKS_AREA_ID, TEMPLATE_BLOCKS_AREA_ID, TIMETABLE_ID } from "../static/droppableId";
-import { register as registerTemplateBlock } from "../api/templateBlockApi";
-import { register as registerTimeBlock, update as updateTimeBlock } from "../api/timeBlockApi";
+import { BLOCKS_AREA_ID, TEMPLATE_BLOCKS_AREA_ID, TIMETABLE_ID, TRASH_ID } from "../static/droppableId";
+import { register as registerTemplateBlock, deleteApi as deleteTemplateBlock } from "../api/templateBlockApi";
+import { register as registerTimeBlock, update as updateTimeBlock, deleteApi as deleteTimeBlock } from "../api/timeBlockApi";
 import { getDropStartMinutes } from "../utils/dropTime";
-
-const testTemplateBlocks: TemplateBlockSource[] = [
-    {
-        id: 1,
-        clientId: uuidv4(),
-        title: "test template block 1",
-        width: 120,
-        color: "cyan",
-    },
-    {
-        id: 2,
-        clientId: uuidv4(),
-        title: "test template block 2",
-        width: 150,
-        color: "cyan",
-    }
-];
+import { deleteDraggedBlock } from "../utils/deleteDraggedBlock";
+import TrashDropZone from "./TrashDropZone";
 
 type BlockAvailableProps = {
     children?: ReactElement[],
@@ -38,14 +23,19 @@ type BlockAvailableProps = {
 const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
     const [blocksOnTable, setBlocksOnTable] = useState<TimeBlockSource[]>([]);
     const [blocksAtField, setBlocksAtField] = useState<TimeBlockSource[]>([]);
-    const [templateBlocks, setTemplateBlocks] = useState<TemplateBlockSource[]>(testTemplateBlocks);
-    const [draggingBlock, setDraggingBlock] = useState<TimeBlockSource | null>(null);
-    const [previewBlock, setPreviewBlock] = useState<TimeBlockSource | null>(null);
+    const [templateBlocks, setTemplateBlocks] = useState<TemplateBlockSource[]>([]);
+    const [draggingBlock, setDraggingBlock] = useState<DraggableBlock | null>(null);
+    const [previewBlock, setPreviewBlock] = useState<DraggableBlock | null>(null);
     const [tableRevision, setTableRevision] = useState(0);
-    const [saveError, setSaveError] = useState<string | null>(null);
+    const { enqueueSnackbar } = useSnackbar();
 
-    const drag = useRef<{ block: TimeBlockSource, locationKey: string } | null>(null);
+    const drag = useRef<{ block: DraggableBlock, locationKey: string } | null>(null);
     const saving = useRef(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const setSaving = (pending: boolean) => {
+        saving.current = pending;
+        setIsSaving(pending);
+    };
     const { timeTableId, slotHeight, slotMinutes } = useContext(TimeTableConfigure);
     const { key: locationKey } = useLocation();
     const activeTable = useRef({ timeTableId, locationKey });
@@ -54,7 +44,7 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
         activeTable.current = { timeTableId, locationKey };
     }, [timeTableId, locationKey]);
 
-    const getDropTime = ({ active, over }: Pick<DragEndEvent, "active" | "over">, source: TimeBlockSource) => {
+    const getDropTime = ({ active, over }: Pick<DragEndEvent, "active" | "over">, source: DraggableBlock) => {
         const translated = active.rect.current.translated;
         if (over?.id !== TIMETABLE_ID || timeTableId <= 0 || !translated) return null;
         const startMinutes = getDropStartMinutes(
@@ -85,11 +75,9 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
 
     useDndMonitor({
         onDragStart({ active }) {
-            const source = active.data.current?.source as TimeBlockSource | undefined;
+            const source = active.data.current?.source as DraggableBlock | undefined;
             if (saving.current || !source) return;
-            const block = source.fromTemplateBlockSource
-                ? { ...source, clientId: uuidv4(), id: undefined }
-                : source;
+            const block = source;
             drag.current = { block, locationKey };
             setDraggingBlock(block);
         },
@@ -103,16 +91,36 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
 
             const source = currentDrag.block;
             const destination = event.over?.id;
+            if (destination === TRASH_ID) {
+                setSaving(true);
+                try {
+                    const deleted = await deleteDraggedBlock(source, { deleteTimeBlock, deleteTemplateBlock });
+                    if (deleted.kind === "templateBlock") {
+                        setTemplateBlocks(blocks => blocks.filter(block => block.id !== deleted.id));
+                    } else {
+                        setBlocksAtField(blocks => blocks.filter(block => block.id !== deleted.id));
+                        if (activeTable.current.locationKey !== locationKey || activeTable.current.timeTableId !== timeTableId) {
+                            // 削除完了前に日付が変わった場合は現在の表を再取得する。
+                            setTableRevision(revision => revision + 1);
+                        } else {
+                            setBlocksOnTable(blocks => blocks.filter(block => block.id !== deleted.id));
+                        }
+                    }
+                } finally {
+                    setSaving(false);
+                }
+                return;
+            }
             if (destination === TEMPLATE_BLOCKS_AREA_ID && !source.fromTemplateBlockSource) {
-                const template = { title: source.title, width: source.width, color: source.color, clientId: uuidv4() };
-                saving.current = true;
+                const template = { title: source.title, width: source.width, color: source.color };
+                setSaving(true);
                 try {
                     const id = await registerTemplateBlock(template);
                     setTemplateBlocks(blocks => [...blocks, { ...template, id }]);
                 } catch {
-                    setSaveError("テンプレートを作成できませんでした。");
+                    enqueueSnackbar("テンプレートを作成できませんでした。", { variant: "error" });
                 } finally {
-                    saving.current = false;
+                    setSaving(false);
                 }
                 return;
             }
@@ -122,33 +130,37 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
 
             const startAt = getDropTime(event, source);
             if (destination === TIMETABLE_ID && !startAt) {
-                setSaveError("ブロックを配置できる時刻にドロップしてください。");
+                enqueueSnackbar("ブロックを配置できる時刻にドロップしてください。", { variant: "error" });
                 return;
             }
             if (!source.fromTemplateBlockSource && !source.id) return;
 
-            const moved: TimeBlockSource = {
-                ...source,
+            const input: TimeBlockInput = {
+                title: source.title,
+                width: source.width,
+                color: source.color,
+                tasks: source.tasks,
                 status: destination === TIMETABLE_ID ? "PLACED" : "HOLD",
                 timeTableId: destination === TIMETABLE_ID ? timeTableId : null,
                 startAt,
-                fromTemplateBlockSource: undefined,
             };
-            saving.current = true;
-            setSaveError(null);
+            setSaving(true);
             try {
+                let id: number;
                 if (source.fromTemplateBlockSource) {
-                    moved.id = await registerTimeBlock(moved);
+                    id = await registerTimeBlock(input);
                 } else {
-                    await updateTimeBlock(moved);
+                    id = source.id;
+                    await updateTimeBlock({ ...input, id });
                 }
+                const moved: TimeBlockSource = { ...input, id };
 
                 const withoutMoved = (blocks: TimeBlockSource[]) => blocks.filter(block => block.id !== moved.id);
                 setBlocksAtField(blocks => moved.status === "HOLD"
                     ? [...withoutMoved(blocks), moved]
                     : withoutMoved(blocks));
                 if (activeTable.current.locationKey !== locationKey || activeTable.current.timeTableId !== timeTableId) {
-                    // A fetch for the newly selected date may have started before the save.
+                    // 保存前に移動先日付の取得が始まっている場合は再取得する。
                     setTableRevision(revision => revision + 1);
                 } else {
                     setBlocksOnTable(blocks => moved.status === "PLACED"
@@ -156,9 +168,9 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
                         : withoutMoved(blocks));
                 }
             } catch {
-                setSaveError("ブロックを移動できませんでした。");
+                enqueueSnackbar("ブロックを移動できませんでした。", { variant: "error" });
             } finally {
-                saving.current = false;
+                setSaving(false);
             }
         },
     });
@@ -175,12 +187,19 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
             setTemplateBlocks,
         }}>
             {children}
+            {draggingBlock && <TrashDropZone />}
+            <Backdrop
+                open={isSaving}
+                sx={{ color: "common.white", zIndex: theme => theme.zIndex.modal + 1 }}
+                role="status"
+                aria-label="ブロックを保存中"
+                aria-busy={isSaving}
+            >
+                <CircularProgress color="inherit" />
+            </Backdrop>
             <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
                 {draggingBlock && <TimeBlockView source={draggingBlock} sx={{ opacity: previewBlock ? 0 : 1 }} />}
             </DragOverlay>
-            <Snackbar open={saveError !== null} autoHideDuration={5000} onClose={() => setSaveError(null)}>
-                <Alert severity="error" onClose={() => setSaveError(null)}>{saveError}</Alert>
-            </Snackbar>
         </BlockRepositories>
     );
 };

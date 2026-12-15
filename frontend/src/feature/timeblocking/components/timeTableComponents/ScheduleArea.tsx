@@ -1,5 +1,7 @@
 import { useContext, useEffect, useState } from "react";
-import { Alert, Box, Typography } from "@mui/material";
+import { Alert, Box } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
+import "../timeblocking-typography.css";
 
 import { getCalendarEvents } from "@/feature/schesuler/api/get";
 import type CalendarEvent from "@/feature/schesuler/entity/calendarEvent";
@@ -7,6 +9,7 @@ import { fromDateString } from "@/utils/date";
 import TimeTableConfigure from "../../contexts/TimeTableConfigure";
 import { getScheduleLayout } from "../../utils/scheduleLayout";
 import ScheduleEventDialog from "./ScheduleEventDialog";
+import { toHtmlColor } from "@/utils/color-palette";
 
 type ScheduleState =
     | { status: "loading" }
@@ -34,8 +37,8 @@ const ScheduleEvents = ({ date, events }: { date: string; events: CalendarEvent[
                         height: (endMinute - startMinute) * pixelsPerMinute,
                         left: lane === 0 ? 0 : `min(${lane * 8}px, ${lane * 65 / (laneCount - 1)}%)`,
                         zIndex: lane + 1,
-                        boxShadow: `inset 2px 0 ${event.color}`,
-                        backgroundColor: `color-mix(in srgb, color-mix(in srgb, ${event.color} 15%, white) 80%, transparent)`,
+                        boxShadow: `inset 2px 0 ${toHtmlColor(event.color)}`,
+                        backgroundColor: `color-mix(in srgb, color-mix(in srgb, ${toHtmlColor(event.color)} 15%, white) 80%, transparent)`,
                     }}
                     sx={{
                         position: "absolute",
@@ -52,9 +55,9 @@ const ScheduleEvents = ({ date, events }: { date: string; events: CalendarEvent[
                         "&:focus-visible": { outline: "2px solid currentColor", outlineOffset: -2 },
                     }}
                 >
-                    <Typography component="span" variant="body2" sx={{ px: 0.5, overflowWrap: "anywhere" }}>
+                    <CHTypography as="span" variant="bodySmall" className="ch-timeblocking-schedule-text">
                         {event.title}
-                    </Typography>
+                    </CHTypography>
                 </Box>
             ))}
             {selectedEvent && (
@@ -64,6 +67,7 @@ const ScheduleEvents = ({ date, events }: { date: string; events: CalendarEvent[
     );
 };
 
+/** 指定日の予定と、取得中・取得失敗の状態をタイムテーブルへ表示する。 */
 const ScheduleArea = ({ date }: { date: string }) => {
     const { gridSize } = useContext(TimeTableConfigure);
     const [schedule, setSchedule] = useState<ScheduleState>({ status: "loading" });
@@ -93,9 +97,9 @@ const ScheduleArea = ({ date }: { date: string }) => {
             }}
         >
             {schedule.status === "loading" && (
-                <Typography role="status" variant="body2" sx={{ px: 0.5, overflowWrap: "anywhere" }}>
+                <CHTypography role="status" variant="bodySmall" className="ch-timeblocking-schedule-text">
                     予定を読み込み中…
-                </Typography>
+                </CHTypography>
             )}
             {schedule.status === "error" && (
                 <Alert severity="error" icon={false} sx={{ px: 0.5, overflowWrap: "anywhere" }}>

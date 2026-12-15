@@ -3,6 +3,7 @@ import { useContext, type FC } from "react";
 import AllToDoTasksContext from "../all-todotasks-context";
 import { deleteTasks } from "../../api/delete-api";
 import { ChronolistModal } from "@/components/modal";
+import CHTypography from "@/components/CHTypography";
 
 
 /**
@@ -24,12 +25,13 @@ const DeleteModal: FC<{show: boolean, setShow: (show: boolean) => void}> = ({sho
             title="完了済みタスクを削除"
             isOpen={show}
             acceptButtonlabel="削除"
+            acceptButtonVariant="danger"
             onAccept={handleDelete}
             cancelButtonlabel="キャンセル"
             onCancel={() => setShow(false)}
             onClose={() => setShow(false)}
         >
-            <p>本当に完了済みタスクを全て削除しますか？</p>
+            <p><CHTypography as="span" variant="inherit">本当に完了済みタスクを全て削除しますか？</CHTypography></p>
         </ChronolistModal> 
     )
 };

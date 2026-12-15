@@ -76,7 +76,7 @@ public class SignupServiceImpl implements SignupService{
      * パスワードのバリデーションチェックを行う
      * @param password バリデーションチェックを行うフロントエンドから送られてきたID
      * @throws PasswordMissingRequiredCharTypeException パスワードに英数字どちらかもしくはどちらも含まれていない場合
-     * @throws PasswordTooLongException パスワードが64文字以上の場合
+     * @throws PasswordTooLongException パスワードが65文字以上の場合
      * @throws PasswordTooShortException パスワードが7文字以下の場合
      * @throws PasswordUsesNonAsciiCharException パスワードが指定種類以外の文字を使っている場合
      * @author milk0924
@@ -86,7 +86,7 @@ public class SignupServiceImpl implements SignupService{
         if (password.length() <= 7){
             throw new PasswordTooShortException();
         }
-        if (password.length() >=64){
+        if (password.length() > 64){
             throw new PasswordTooLongException();
         }
         if (!password.matches("^[\\x20-\\x7E]+$")){

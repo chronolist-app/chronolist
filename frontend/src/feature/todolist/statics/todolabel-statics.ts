@@ -1,6 +1,6 @@
 /**
  * ToDoラベルの各セルに割り当てるクラス名をまとめた定数。
- * レイアウトやスタイル指定で共通利用する。
+ * 表の移行後も既存テストからセルを参照できるよう維持する。
  */
 export const ToDoLabelCellClassName = {
     checkbox: "todolabel-checkbox",

@@ -1,4 +1,6 @@
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
+import "../timeblocking-typography.css";
 import { useContext } from "react";
 import TimeTableConfigure from "../../contexts/TimeTableConfigure";
 
@@ -14,18 +16,17 @@ const Legend = () => {
             {Array.from({ length: slotCount + 1 }, (_, slot) => {
                 const time = startTime.add(slot * slotMinutes);
                 return (
-                    <Typography
+                    <CHTypography
                         key={slot}
-                        variant={time.minute === 0 ? "body2" : "caption"}
-                        sx={{
-                            gridArea: "1 / 1",
-                            position: "relative",
+                        variant={time.minute === 0 ? "bodySmall" : "caption"}
+                        className="ch-timeblocking-legend"
+                        style={{
                             top: slot * slotHeight,
-                            borderTop: gridSize,
+                            borderTopWidth: gridSize,
                         }}
                     >
                         {time.toString()}
-                    </Typography>
+                    </CHTypography>
                 );
             })}
         </Box>

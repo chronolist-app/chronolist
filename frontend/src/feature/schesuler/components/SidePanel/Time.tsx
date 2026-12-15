@@ -1,12 +1,12 @@
 import type { FC } from "react";
-import { Stack, Typography } from "@mui/material";
+import { Stack } from "@mui/material";
+import CHTypography from "@/components/CHTypography";
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 
-import CheckBox from "@/components/checkbox";
+import CHCheckbox from "@/components/CHCheckbox";
 import EditableDateText from "@/components/EditableDateText";
-import EditableTimeText from "@/components/EditableTimeText";
+import EditableDateTimeText from "@/components/EditableDateTimeText";
 import type { ScheduleKind } from "../../types/statics"
-import { Time as MyTime } from "@/utils/time";
 
 
 type TimeProps = {
@@ -30,6 +30,7 @@ type DateTimeBox = {
     onChange: (time: Date) => void,
 }
 
+/** 予定の通常・終日切替と、開始・終了の日時編集を表示する。 */
 const Time: FC<TimeProps> = ({
     kind,
     start,
@@ -54,9 +55,9 @@ const Time: FC<TimeProps> = ({
 const AllDayCheckBox: FC<AllDayCheckBoxProps> = ({kind, onChangeKind}) => {
     return (
         <>
-            <Stack direction={"row"} sx={{justifyContent: "flex-end", width: "100%"}}>
-                <Typography>終日</Typography>
-                <CheckBox defaultChecked={kind === "ALL_DAY"} onChange={(checked) => onChangeKind(checked ? "ALL_DAY" : "DATED")} />
+            <Stack direction={"row"} alignItems={"center"} sx={{justifyContent: "flex-end", width: "100%"}}>
+                <CHTypography>終日</CHTypography>
+                <CHCheckbox checked={kind === "ALL_DAY"} onChange={(checked) => onChangeKind(checked ? "ALL_DAY" : "DATED")} aria-label="終日" />
             </Stack>
         </>
     );
@@ -67,21 +68,7 @@ const DateTimeBox: FC<DateTimeBox> = ({kind, time, minDate, onChange}) => {
 
     if (isAllDay) return <EditableDateText value={time} minDate={minDate} onChange={onChange} />;
 
-    const onChangeDate = (date: Date) => {
-        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), time.getHours(), time.getMinutes());
-        onChange(d);
-    }
-    const onChangeTime = (newTime: MyTime) => {
-        const d = new Date(time.getFullYear(), time.getMonth(), time.getDate(), newTime.hour, newTime.minute);
-        onChange(d);
-    }
-
-    return (
-        <Stack direction={"row"} spacing={2}>
-            <EditableDateText value={time} onChange={onChangeDate} />
-            <EditableTimeText value={new MyTime(time)} onChange={(time) => onChangeTime(time)} />
-        </Stack>
-    );
+    return <EditableDateTimeText value={time} onChange={onChange} />;
 }
 
 export default Time;

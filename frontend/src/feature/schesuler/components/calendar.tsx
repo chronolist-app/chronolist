@@ -10,11 +10,14 @@ import CalendarEventsContext from "./contexts/calendar-events-context";
 import SelectedCalendarEventContext from "./contexts/selected-event";
 import { getCalendarEvents } from "../api/get";
 import { fromDateString, prevDate } from "@/utils/date";
-import { formattedTime } from "@/utils/time";
-import { Box } from "@mui/material";
+import { Time } from "@/utils/time";
+import { alpha, Box } from "@mui/material";
+import AllDayEventLabel from "./AllDayEventLabel";
+import DatedEventLabel from "./DatedEventLabel";
 import useRegisterEventModal from "../hooks/modal";
 import { loadCalendarRange } from "../utils/selection";
 
+/** カレンダーの独自予定ラベルと選択・作成操作を表示する。 */
 const Calendar = () => {
     const { events, setEvents } = useContext(CalendarEventsContext);
     const { setEventClientId: setSelectedEventId } = useContext(SelectedCalendarEventContext);
@@ -68,14 +71,13 @@ const Calendar = () => {
 
     // イベントラベル表示時に呼び出される関数
     const handleEventContent = useCallback((arg: EventContentArg) => {
-        const labelStyle = arg.event.allDay ? undefined : { color: arg.textColor };
+        if (arg.event.allDay) {
+            return <Box sx={{ color: "text.primary" }}><AllDayEventLabel title={arg.event.title} /></Box>;
+        }
         return (
-            <>
-                <label className="p-1" style={labelStyle}>
-                    {arg.event.start && formattedTime(arg.event.start)}
-                </label>
-                <label className="p-1" style={labelStyle}>{arg.event.title}</label>
-            </>
+            <Box sx={{ color: arg.textColor }}>
+                <DatedEventLabel title={arg.event.title} startTime={arg.event.start ? new Time(arg.event.start).toString() : ""} />
+            </Box>
         )
     }, []);
 
@@ -91,7 +93,10 @@ const Calendar = () => {
     }, [handleDateDoubleClick]);
 
     return (
-        <Box sx={{height: "100%", width: "100%"}}>
+        <Box sx={{ height: "100%", width: "100%",
+            "& .scheduler-dated": { backgroundColor: "transparent" },
+            "& .scheduler-dated .fc-event-main, & .scheduler-all-day .fc-event-main": { padding: 0, lineHeight: 1.5 },
+        }}>
             {modal}
             <FullCalendar
                 plugins={[dayGridPlugin, interactionPlugin, timeGridPlugin]}
@@ -105,7 +110,12 @@ const Calendar = () => {
                 locale={"ja"}
                 businessHours={true}
                 dayMaxEvents={true}
-                events={events.map(e => e.toEventLabel())}
+                eventDisplay="block"
+                eventClassNames={arg => [arg.event.allDay ? "scheduler-all-day" : "scheduler-dated"]}
+                events={events.map(e => {
+                    const label = e.toEventLabel();
+                    return { ...label, backgroundColor: e.kind === "ALL_DAY" ? alpha(label.borderColor, 0.15) : "transparent" };
+                })}
                 datesSet={handleDatesSet}
                 eventClick={handleEventClick}
                 eventContent={handleEventContent}
