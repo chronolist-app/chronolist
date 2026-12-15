@@ -9,10 +9,12 @@ import { Time } from "@/utils/time";
 import TimeTableConfigure from "../contexts/TimeTableConfigure";
 import BlockRepositories from "../contexts/BlockRepositories";
 import TimeBlockView from "./TimeBlockView";
-import { BLOCKS_AREA_ID, TEMPLATE_BLOCKS_AREA_ID, TIMETABLE_ID } from "../static/droppableId";
-import { register as registerTemplateBlock } from "../api/templateBlockApi";
-import { register as registerTimeBlock, update as updateTimeBlock } from "../api/timeBlockApi";
+import { BLOCKS_AREA_ID, TEMPLATE_BLOCKS_AREA_ID, TIMETABLE_ID, TRASH_ID } from "../static/droppableId";
+import { register as registerTemplateBlock, deleteApi as deleteTemplateBlock } from "../api/templateBlockApi";
+import { register as registerTimeBlock, update as updateTimeBlock, deleteApi as deleteTimeBlock } from "../api/timeBlockApi";
 import { getDropStartMinutes } from "../utils/dropTime";
+import { deleteDraggedBlock } from "../utils/deleteDraggedBlock";
+import TrashDropZone from "./TrashDropZone";
 
 type BlockAvailableProps = {
     children?: ReactElement[],
@@ -89,6 +91,26 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
 
             const source = currentDrag.block;
             const destination = event.over?.id;
+            if (destination === TRASH_ID) {
+                setSaving(true);
+                try {
+                    const deleted = await deleteDraggedBlock(source, { deleteTimeBlock, deleteTemplateBlock });
+                    if (deleted.kind === "templateBlock") {
+                        setTemplateBlocks(blocks => blocks.filter(block => block.id !== deleted.id));
+                    } else {
+                        setBlocksAtField(blocks => blocks.filter(block => block.id !== deleted.id));
+                        if (activeTable.current.locationKey !== locationKey || activeTable.current.timeTableId !== timeTableId) {
+                            // 削除完了前に日付が変わった場合は現在の表を再取得する。
+                            setTableRevision(revision => revision + 1);
+                        } else {
+                            setBlocksOnTable(blocks => blocks.filter(block => block.id !== deleted.id));
+                        }
+                    }
+                } finally {
+                    setSaving(false);
+                }
+                return;
+            }
             if (destination === TEMPLATE_BLOCKS_AREA_ID && !source.fromTemplateBlockSource) {
                 const template = { title: source.title, width: source.width, color: source.color };
                 setSaving(true);
@@ -165,6 +187,7 @@ const BlockAvailable: FC<BlockAvailableProps> = ({ children }) => {
             setTemplateBlocks,
         }}>
             {children}
+            {draggingBlock && <TrashDropZone />}
             <Backdrop
                 open={isSaving}
                 sx={{ color: "common.white", zIndex: theme => theme.zIndex.modal + 1 }}

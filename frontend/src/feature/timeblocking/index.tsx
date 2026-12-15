@@ -12,6 +12,7 @@ import SelectedTimeBlockId from "./contexts/SelectedTimeBlockId";
 import SelectedTemplateBlockId from "./contexts/SelectedTemplateBlockId";
 import TimeBlockDetailPanel from "./components/TimeBlockDetailPanel";
 import TemplateBlockDetailPanel from "./components/TemplateBlockDetailPanel";
+import { TRASH_ID } from "./static/droppableId";
 
 
 const TimeBlockingPage = () => {
@@ -38,7 +39,11 @@ const TimeBlockingPage = () => {
     return (
         
         <DndContext
-            collisionDetection={pointerWithin}
+            collisionDetection={args => {
+                const collisions = pointerWithin(args);
+                const trash = collisions.find(collision => collision.id === TRASH_ID);
+                return trash ? [trash] : collisions;
+            }}
             onDragEnd={(event) => {console.log(event)}}
             sensors={sensors}
         >
