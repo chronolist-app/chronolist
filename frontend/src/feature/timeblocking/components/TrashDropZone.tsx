@@ -1,6 +1,5 @@
 import { useDroppable } from "@dnd-kit/core";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Stack, SvgIcon, Typography } from "@mui/material";
 
 import { TRASH_ID } from "../static/droppableId";
 
@@ -44,7 +43,19 @@ const TrashDropZone = () => {
                     }}
                 >
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <DeleteOutlineIcon />
+                        <SvgIcon sx={{ overflow: "visible" }}>
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM8 9h8v10H8z" />
+                            <Box
+                                component="path"
+                                d="M15.5 4l-1-1h-5l-1 1H5v2h14V4z"
+                                sx={{
+                                    transformOrigin: "5px 6px",
+                                    transform: isOver ? "rotate(-35deg)" : "none",
+                                    transition: "transform 180ms ease-out",
+                                    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+                                }}
+                            />
+                        </SvgIcon>
                         <Typography fontWeight={600}>{isOver ? "ドロップして削除" : "ゴミ箱へドロップ"}</Typography>
                     </Box>
                     {isOver && <Typography variant="body2">確認なしで完全削除</Typography>}
