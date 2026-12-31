@@ -18,7 +18,17 @@ for (const failure of [false, true]) {
             await panel.getByRole('button', { name: 'アプリ情報', exact: true }).click();
             await expect(panel.getByRole('heading', { name: 'アプリ情報' })).toBeVisible();
             await expect(panel.getByRole('img', { name: 'Chronolist ロゴ' })).toBeVisible();
-            for (const text of ['Chronolist', 'magu1436', 'konoma1103', 'milk0924', '© Chronolist Developers']) {
+            const divider = panel.getByRole('separator');
+            await expect(divider).toHaveText('Developers');
+            for (const side of ['::before', '::after']) {
+                const line = await divider.evaluate((element, pseudo) => {
+                    const style = getComputedStyle(element, pseudo);
+                    return { width: parseFloat(style.width), color: style.borderTopColor };
+                }, side);
+                expect(line.width).toBeGreaterThan(0);
+                expect(line.color).toBe('rgba(255, 255, 255, 0.3)');
+            }
+            for (const text of ['magu1436', 'konoma1103', 'milk0924', '© Chronolist']) {
                 await expect(panel.getByText(text, { exact: true })).toBeVisible();
             }
             const popupPromise = page.waitForEvent('popup');
