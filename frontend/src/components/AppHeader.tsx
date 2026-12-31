@@ -1,6 +1,8 @@
 import CHButton from "@/components/CHButton";
 import { Box, IconButton, Stack } from "@mui/material";
 import type { FC } from "react";
+import { useState } from "react";
+import SettingsDrawer from "@/feature/settings/SettingsDrawer";
 import { useNavigate } from "react-router-dom";
 import logo from "@/assets/logo.png";
 import notificationIcon from "@/assets/bell.png";
@@ -46,9 +48,9 @@ const NotificationButton: FC = () => {
     )
 };
 
-const SettingsButton: FC = () => {
+const SettingsButton: FC<{ onClick: () => void }> = ({ onClick }) => {
     return (
-        <IconButton>
+        <IconButton aria-label="設定" onClick={onClick}>
             <Box
                 component="img"
                 src={settingsIcon}
@@ -61,19 +63,23 @@ const SettingsButton: FC = () => {
 
 /** アプリ切替と共通操作をヘッダーに表示する。 */
 const AppHeader: FC = () => {
+    const [settingsOpen, setSettingsOpen] = useState(false);
     return (
-        <Stack direction="row" spacing={2} alignItems="stretch" justifyContent="space-between" sx={{ height: "100%", overflowX: "auto" }}>
-            <Stack direction="row" spacing={1} alignItems="stretch" sx={{ height: "100%", flexShrink: 0 }}>
-                <LogoButton />
-                <AppButton app_name="todolist" />
-                <AppButton app_name="scheduler" />
-                <AppButton app_name="timeblocking" />
+        <>
+            <Stack direction="row" spacing={2} alignItems="stretch" justifyContent="space-between" sx={{ height: "100%", overflowX: "auto" }}>
+                <Stack direction="row" spacing={1} alignItems="stretch" sx={{ height: "100%", flexShrink: 0 }}>
+                    <LogoButton />
+                    <AppButton app_name="todolist" />
+                    <AppButton app_name="scheduler" />
+                    <AppButton app_name="timeblocking" />
+                </Stack>
+                <Stack direction="row" spacing={1} alignItems="stretch" sx={{ height: "100%", flexShrink: 0 }}>
+                    <NotificationButton />
+                    <SettingsButton onClick={() => setSettingsOpen(true)} />
+                </Stack>
             </Stack>
-            <Stack direction="row" spacing={1} alignItems="stretch" sx={{ height: "100%", flexShrink: 0 }}>
-                <NotificationButton />
-                <SettingsButton />
-            </Stack>
-        </Stack>
+            <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        </>
     )
 };
 
