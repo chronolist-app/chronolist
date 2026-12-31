@@ -1,5 +1,62 @@
 import { test, expect } from './fixtures';
 
+for (const failure of [false, true]) {
+    test(`アプリ情報の往復と別タブ・本人取得維持 失敗=${failure}`, async ({ page, account }) => {
+        void account;
+        await page.goto('/todolist');
+        let requests = 0;
+        await page.route('**/api/me', async route => {
+            requests++;
+            await route.fulfill({ status: failure ? 500 : 200, json: { loginId: 'settingsuser' } });
+        });
+        const initialURL = page.url();
+        const historyLength = await page.evaluate(() => history.length);
+        await page.getByRole('button', { name: '設定', exact: true }).click();
+        const panel = page.getByRole('dialog', { name: '設定' });
+        await expect(panel.getByText(failure ? 'ユーザー情報を取得できませんでした' : 'settingsuser', { exact: true })).toBeVisible();
+        for (let i = 0; i < 2; i++) {
+            await panel.getByRole('button', { name: 'アプリ情報', exact: true }).click();
+            await expect(panel.getByRole('heading', { name: 'アプリ情報' })).toBeVisible();
+            await expect(panel.getByRole('img', { name: 'Chronolist ロゴ' })).toBeVisible();
+            for (const text of ['Chronolist', 'magu1436', 'konoma1103', 'milk0924', '© Chronolist Developers']) {
+                await expect(panel.getByText(text, { exact: true })).toBeVisible();
+            }
+            const popupPromise = page.waitForEvent('popup');
+            await panel.getByRole('link', { name: 'GitHub' }).click();
+            const popup = await popupPromise;
+            await expect(popup).toHaveURL('https://github.com/chronolist-app/chronolist');
+            await popup.close();
+            await expect(panel.getByRole('heading', { name: 'アプリ情報' })).toBeVisible();
+            await panel.getByRole('button', { name: '戻る' }).click();
+        }
+        expect(requests).toBe(1);
+        expect(page.url()).toBe(initialURL);
+        expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    });
+}
+
+for (const operation of ['close', 'backdrop', 'escape']) {
+    test(`アプリ情報から閉じて再表示するとトップ ${operation}`, async ({ page, account }) => {
+        await page.goto('/todolist');
+        const open = () => page.getByRole('button', { name: '設定', exact: true }).click();
+        const panel = page.getByRole('dialog', { name: '設定' });
+        await open();
+        await panel.getByRole('button', { name: 'アプリ情報', exact: true }).click();
+        await expect(panel.getByRole('heading', { name: 'アプリ情報' })).toBeVisible();
+        if (operation === 'close') await panel.getByRole('button', { name: '閉じる' }).click();
+        else if (operation === 'escape') {
+            await expect(panel.getByRole('button', { name: '戻る' })).toBeFocused();
+            await page.keyboard.press('Escape');
+        }
+        else await page.locator('.MuiBackdrop-root').click({ position: { x: 5, y: 400 } });
+        await expect(panel).toBeHidden();
+        await open();
+        await expect(panel.getByText(account.loginId, { exact: true })).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'アプリ情報', exact: true })).toBeVisible();
+        await expect(panel.getByRole('button', { name: '戻る' })).toHaveCount(0);
+    });
+}
+
 for (const width of [1280, 390]) {
     test(`設定トップの開閉と本人表示・ログアウト ${width}px`, async ({ page, account, environment }) => {
         await page.setViewportSize({ width, height: 800 });
