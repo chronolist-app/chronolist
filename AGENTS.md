@@ -11,8 +11,8 @@ ToDo・予定・タイムブロッキングを扱う Web アプリ。全体の�
 
 ## 2. 開発規約
 
-コーディング規約の正本は Confluence の
-[コーディング規約](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/5963809)。
+コーディング規約の正本は Notion の
+[コーディング規約](https://app.notion.com/p/429142e4215381bd886dda0b797fa8f4)。
 変更対象の言語に関する規約を参照し、詳細はこのファイルに転載しない。
 既存コードの構成・責務分担を尊重し、実装・検証時は
 [ESLint 設定](frontend/eslint.config.js)、[TypeScript 設定](frontend/tsconfig.app.json)、
@@ -40,13 +40,13 @@ ToDo・予定・タイムブロッキングを扱う Web アプリ。全体の�
 ## 3. 情報源と優先順位
 
 - [Jira CHRON プロジェクト](https://magu.atlassian.net/jira/software/projects/CHRON): 対象チケットの要求・完了条件・進捗。
-- [Confluence Chronolist スペース](https://magu.atlassian.net/wiki/spaces/Chronolist): 設計・仕様・作業メモ。
-- [要件定義](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/5963800): プロジェクト全体の要件を参照する。
-- 正式仕様書の入口は [Apps](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/3342337)。
-  各アプリの仕様は [ToDoList 仕様書](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/5963777)、
-  [Scheduler 仕様書](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/3342394)、
-  [Timeblocking 仕様書](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/3309608)、
-  [User 仕様書](https://magu.atlassian.net/wiki/spaces/Chronolist/pages/5931020) を参照する。
+- [Notion の Chronolist](https://app.notion.com/p/429142e421538094b3e3d8f64358feed): 設計・仕様・作業メモはここから参照し、該当する Notion ページを更新する。
+- [要件定義](https://app.notion.com/p/429142e42153812d8ff3dac099dafec6): プロジェクト全体の要件を参照する。
+- 正式仕様書の入口は [Apps](https://app.notion.com/p/429142e4215381c08969ed4241fd48f4)。
+  各アプリの仕様は [ToDoList 仕様書](https://app.notion.com/p/429142e4215381009de7e50bb863aa12)、
+  [Scheduler 仕様書](https://app.notion.com/p/429142e42153815caa8acad7956b0b39)、
+  [Timeblocking 仕様書](https://app.notion.com/p/429142e4215381b6b8c8c17092009bb5)、
+  [User 仕様書](https://app.notion.com/p/429142e4215381a59d51ec100b23fd01) を参照する。
 - リポジトリの実装・設定・README は現状の挙動と開発・検証方法の根拠。作業メモは正式仕様書の代替にしない。
 
 原則、対象 Jira チケットの要求を既存仕様書より優先する。矛盾があり、仕様書更新が
@@ -55,8 +55,8 @@ ToDo・予定・タイムブロッキングを扱う Web アプリ。全体の�
 
 ## 4. 作業メモ
 
-[Confluence「開発memo」](https://magu.atlassian.net/wiki/spaces/Chronolist/folder/132116) に、
-原則1チケット1ドキュメントで残す。冒頭に関連チケット番号と Jira URL を明示する。
+[Notion の「開発memo」](https://app.notion.com/p/429142e421538159b21ed71c5ee082ca) の子ページとして、
+原則1チケットにつき1ページにまとめる。冒頭に関連チケット番号と Jira URL を明示する。
 本文形式・粒度は自由で、作業計画・調査仮説・些細な備忘録も記録できる。
 エージェントは自律的に作成・追記してよく、毎回の承認は不要。
 同じチケットの既存メモへの追記を優先し、新規作成した際は Jira にリンクを残す。
