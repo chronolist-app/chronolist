@@ -7,7 +7,7 @@ import CHButton from "../src/components/CHButton";
 import type { ButtonAppearance, ButtonSize, ButtonVariant } from "../src/components/CHButton";
 
 const SIZES: ButtonSize[] = ["xs", "sm", "md", "lg", "xl"];
-const VARIANTS: ButtonVariant[] = ["primary", "secondary", "danger"];
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "danger", "accent"];
 const APPEARANCES: ButtonAppearance[] = ["contained", "outlined", "text"];
 
 /** アプリ内リンクの遷移先と引き継いだstateを表示する。 */
@@ -35,8 +35,9 @@ const Verification = () => {
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             {SIZES.map(size => <div key={size}><span>{size}: </span><CHButton size={size} label="削除" startIcon={<DeleteOutlineIcon />} /></div>)}
         </div>
-        <h2>9組・disabled</h2>
-        {VARIANTS.map(variant => <div key={variant} style={{ display: "flex", gap: 12, marginBottom: 12, flexWrap: "wrap" }}>
+        <h2>全組み合わせ・disabled</h2>
+        {VARIANTS.map(variant => <div key={variant} style={{ display: "flex", gap: 12, marginBottom: 12, flexWrap: "wrap",
+            backgroundColor: variant === "accent" ? "#1E293B" : undefined }}>
             {APPEARANCES.map(appearance => <CHButton key={appearance} variant={variant} appearance={appearance} label={`${variant} ${appearance}`} />)}
             {APPEARANCES.map(appearance => <CHButton key={`${appearance}-disabled`} variant={variant} appearance={appearance} disabled label={`${appearance} disabled`} onClick={() => setDisabledClicks(value => value + 1)} />)}
         </div>)}

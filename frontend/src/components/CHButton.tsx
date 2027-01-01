@@ -4,7 +4,7 @@ import type { MouseEventHandler, ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
-export type ButtonVariant = "primary" | "secondary" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "danger" | "accent";
 export type ButtonAppearance = "contained" | "outlined" | "text";
 
 type CommonButtonProps = {
@@ -41,6 +41,7 @@ type ResponsiveDimensions = {
 };
 
 type ButtonPalette = {
+    onBase: string;
     base: string;
     hover: string;
     active: string;
@@ -73,9 +74,10 @@ const SIZES = {
 } satisfies Record<ButtonSize, ResponsiveDimensions>;
 
 const COLORS = {
-    primary: { base: "#1976D2", hover: "#1565C0", active: "#0D47A1", light: "#E3F2FD", pressed: "#BBDEFB" },
-    secondary: { base: "#475569", hover: "#334155", active: "#1E293B", light: "#F1F5F9", pressed: "#E2E8F0" },
-    danger: { base: "#D32F2F", hover: "#C62828", active: "#B71C1C", light: "#FFEBEE", pressed: "#FFCDD2" },
+    primary: { onBase: "#FFFFFF", base: "#1976D2", hover: "#1565C0", active: "#0D47A1", light: "#E3F2FD", pressed: "#BBDEFB" },
+    secondary: { onBase: "#FFFFFF", base: "#475569", hover: "#334155", active: "#1E293B", light: "#F1F5F9", pressed: "#E2E8F0" },
+    danger: { onBase: "#FFFFFF", base: "#D32F2F", hover: "#C62828", active: "#B71C1C", light: "#FFEBEE", pressed: "#FFCDD2" },
+    accent: { onBase: "#0F172A", base: "#7DD3FC", hover: "#38BDF8", active: "#0EA5E9", light: "#0C4A6E", pressed: "#082F49" },
 } satisfies Record<ButtonVariant, ButtonPalette>;
 
 /** アプリ共通のサイズ・状態色でラベル付きボタンを表示する。 */
@@ -113,7 +115,7 @@ const CHButton = ({
         justifyContent: "center",
         alignItems: "center",
         gap: "2px",
-        color: contained ? "#FFFFFF" : palette.base,
+        color: contained ? palette.onBase : palette.base,
         backgroundColor: contained ? palette.base : "transparent",
         border: outlined ? `1px solid ${palette.base}` : "1px solid transparent",
         "&:hover": {

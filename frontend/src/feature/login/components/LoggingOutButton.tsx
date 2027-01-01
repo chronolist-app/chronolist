@@ -39,15 +39,21 @@ const useLogout = () => {
  * ログアウト処理を行うコンポーネント  
  * @returns ログアウトボタンコンポーネント
  */
-const LogoutButton = () => {
+const LogoutButton = ({ appearance = "default" }: { appearance?: "default" | "drawer" }) => {
 
     const { isLoggingOut, logout } = useLogout();
 
+    const inDrawer = appearance === "drawer";
+
     return (
-        <>
-            <CHButton variant="secondary" disabled={isLoggingOut} onClick={logout} label="ログアウト" />
-        </>
-    )
+        <CHButton
+            variant={inDrawer ? "accent" : "secondary"}
+            size={inDrawer ? "xl" : "md"}
+            disabled={isLoggingOut}
+            onClick={logout}
+            label="ログアウト"
+        />
+    );
 };
 
 export default LogoutButton;
