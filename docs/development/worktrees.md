@@ -167,3 +167,46 @@ python3 -m unittest discover -s scripts/tests -v
 
 通常の単一環境開発は、生成 `.env` のないcheckoutで従来どおり
 `docker compose up -d --build backend frontend` を使用できる。
+## Keycloakをworktreeごとに起動する
+
+`init --slot 1` と `init --slot 2` を別々のworktreeで実行すると、既存のFE/BE設定に加えて
+Keycloakの公開ポートがそれぞれ40001と40002になる。一般に `40000 + slot` を使い、
+公開URLは `http://<project>.localhost:<Keycloakポート>`、IssuerはそのURLに
+`/realms/chronolist` を付けたものになる。Redirect URIは同じworktreeのAPI URLに
+`/login/oauth2/code/keycloak` を付ける。`init` と `status` に各URLを表示する。
+
+通常の `up` はFE/BEだけを起動する。Keycloakが必要な場合は対象worktreeで明示的に実行する。
+
+```sh
+python scripts/worktree-dev.py keycloak-up
+```
+
+Java 25による直接起動も同じ `.env` のURLとRedirect URIを使う。
+
+```sh
+python scripts/keycloak-dev.py start
+```
+
+同じworktreeのCompose版と直接起動版は同じポートなので、同時には起動しない。
+直接起動の配布先・importファイルは各worktreeの `.local/keycloak/` 内に分離される。
+共通のダウンロードキャッシュはDBやユーザーデータを共有しない。
+
+旧形式の生成済み `.env` はスクリプトが検証後に不足するKeycloak設定をメモリ上で補う。
+ファイルは書き換えない。旧形式で `docker compose` からKeycloakを起動する場合は、
+先にそのworktreeの `down` と直接起動版の停止を行い、生成済み `.env` だけを削除し、
+同じ `--slot` で `init` し直して新形式に更新する。手書き `.env` は削除しない。
+生成済み設定の編集・別worktreeからのコピーは拒否され、直接起動でも同じ検証を行う。
+生成済み設定はシェルの `CHRONOLIST_*` より優先する。任意URLへの上書きは
+生成管理外の環境で[Keycloak手順](../../keycloak/README.md)に従う。
+
+ブラウザやJavaから専用の `*.localhost` が解決できない場合は、表示された正確なホスト名を
+hostsに登録する。Dockerネットワーク内の接続先 `http://keycloak:8080` と公開Issuerは異なる。
+Backendから公開Issuerへの名前解決とバックチャネル通信は認証移行の後続チケットで検証する。
+
+分離を実機確認する場合は両worktreeの直接起動版を並行稼働し、各DiscoveryのIssuerと
+ClientのRedirect URIを確認する。slot 2だけに一時ユーザーを登録し、slot 1に存在しないこと、
+slot 1だけを再起動してもslot 2のユーザーが残ることを確認する。終了時は両方をCtrl+Cで停止する。
+
+`keycloak-up` は検証済み設定を使い、シェルの `COMPOSE_*` / `CHRONOLIST_*` を除外して起動する。
+停止は `python scripts/worktree-dev.py keycloak-stop` を使う。直接 `docker compose` を使う場合は
+シェルの同変数を消してから実行する。通常環境の手書き設定にはこの制限を適用しない。

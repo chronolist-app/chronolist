@@ -30,6 +30,9 @@ def settings(root: Path, slot: int | None = None) -> dict[str, str]:
         'CHRONOLIST_BACKEND_PORT': str(frontend + 1),
         'CHRONOLIST_FRONTEND_ORIGIN': f'http://{host}:{frontend}',
         'CHRONOLIST_API_BASE_URL': f'http://{host}:{frontend + 1}',
+        'CHRONOLIST_KEYCLOAK_PORT': str(40000 + slot),
+        'CHRONOLIST_KEYCLOAK_BASE_URL': f'http://{host}:{40000 + slot}',
+        'CHRONOLIST_KEYCLOAK_REDIRECT_URI': f'http://{host}:{frontend + 1}/login/oauth2/code/keycloak',
     }
 
 
@@ -50,10 +53,13 @@ def load_settings(root: Path) -> dict[str, str]:
         expected = settings(root, int(config['CHRONOLIST_SLOT']))
     except (KeyError, ValueError) as error:
         raise ValueError('Invalid generated .env; restore it before operating the environment.') from error
-    if config != expected:
+    # 旧形式は内容を検証してから不足するKeycloak設定だけをメモリ上で補う。
+    legacy = {key: value for key, value in expected.items()
+              if not key.startswith('CHRONOLIST_KEYCLOAK_')}
+    if config != expected and config != legacy:
         raise ValueError('Generated .env was edited or copied from another checkout. '
                          'Stop the original environment before removing this file and running init here.')
-    return config
+    return expected
 
 
 def initialize(root: Path, slot: int | None = None) -> dict[str, str]:
@@ -132,6 +138,9 @@ def show_urls(config: dict[str, str]) -> None:
     print('Project:  ' + config['COMPOSE_PROJECT_NAME'])
     print('Frontend: ' + config['CHRONOLIST_FRONTEND_ORIGIN'])
     print('Backend:  ' + config['CHRONOLIST_API_BASE_URL'])
+    print('Keycloak: ' + config['CHRONOLIST_KEYCLOAK_BASE_URL'])
+    print('Issuer:   ' + config['CHRONOLIST_KEYCLOAK_BASE_URL'] + '/realms/chronolist')
+    print('Redirect: ' + config['CHRONOLIST_KEYCLOAK_REDIRECT_URI'])
     print('Use these dedicated hostnames to keep browser sessions separate.')
 
 
@@ -143,6 +152,8 @@ def run_action(root: Path, action: str) -> None:
         'logs': ['logs', '--tail', '100', 'backend', 'frontend'],
         'stop': ['stop', 'backend', 'frontend'],
         'restart': ['restart', 'backend', 'frontend'],
+        'keycloak-up': ['up', '-d', 'keycloak'],
+        'keycloak-stop': ['stop', 'keycloak'],
         # Include inactive migration services and services removed on this branch.
         # Compose still restricts all cleanup to the explicitly pinned project.
         'down': ['--profile', '*', 'down', '--remove-orphans'],
@@ -152,7 +163,7 @@ def run_action(root: Path, action: str) -> None:
         check_ports(config, running_ports(root, config))
     subprocess.run(compose_command(root, config, actions[action]),
                    cwd=root, env=compose_environment(config), check=True)
-    if action in ('up', 'restart', 'status'):
+    if action in ('up', 'restart', 'status', 'keycloak-up'):
         show_urls(config)
 
 
@@ -167,6 +178,8 @@ def main() -> int:
         'logs': 'show the last 100 FE/BE log lines',
         'stop': 'stop FE/BE (H2 data and sessions are lost)',
         'restart': 'restart FE/BE and reset H2 data and sessions',
+        'keycloak-up': 'start optional Keycloak with validated worktree settings',
+        'keycloak-stop': 'stop only this worktree Keycloak',
         'down': 'remove this project containers/network, keeping cache volumes',
         'destroy': 'remove this project containers/network AND all its named volumes',
     }.items():

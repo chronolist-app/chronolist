@@ -151,3 +151,27 @@ Ctrl+Cで停止して同じコマンドをもう一度実行する。版、Realm
 その実行ファイル自体がJava 25であることを確認してから、同じJavaをKeycloakへ渡す。
 PATHが25でも `JAVA_HOME` が別バージョンなら停止するため、事前に `JAVA_HOME` を修正する。
 再利用前には公式ZIPに含まれる全ファイルの存在を確認し、JARなどが欠けていれば再展開する。
+## worktreeとポート変更時のURL
+
+worktreeでは先に `python scripts/worktree-dev.py init --slot N` を実行する。
+`CHRONOLIST_KEYCLOAK_PORT` は `40000 + N`、公開URLはworktree専用ホスト名、
+Redirect URIはそのworktreeのBackend URLから生成される。Composeでの明示起動と
+`python scripts/keycloak-dev.py start` は同じ設定を使う。通常のFE/BE起動には追加されない。
+旧形式の生成済み `.env` をComposeで使う前の更新方法は
+[worktree手順](../docs/development/worktrees.md)を参照する。
+
+通常の生成管理外環境では、公開URLを指定せずKeycloakポートだけ変更すると
+`http://localhost:<指定ポート>` が公開URLになる。Redirect URIを指定しなければ
+`CHRONOLIST_API_BASE_URL`（未指定なら `http://localhost:8080`）から導出する。
+明示的な `CHRONOLIST_KEYCLOAK_BASE_URL` と `CHRONOLIST_KEYCLOAK_REDIRECT_URI` は優先される。
+生成済みworktree設定の直接編集やシェルによる上書きは受け付けない。
+
+Issuerは公開URLに `/realms/chronolist` を付けた値。Docker内の `http://keycloak:8080` は
+接続先であり、公開Issuerの代用にはしない。専用ホスト名の名前解決が必要な環境では
+hostsを設定する。Backendの名前解決・バックチャネル接続は後続の認証移行で検証する。
+
+生成済みworktreeのCompose起動には `python scripts/worktree-dev.py keycloak-up`、
+停止には `python scripts/worktree-dev.py keycloak-stop` を使う。シェルの競合する
+`COMPOSE_*` / `CHRONOLIST_*` を除外し、直接起動と同じ検証済み設定を適用する。
+冒頭の `docker compose up -d keycloak` は生成管理外の通常環境の手順であり、
+シェル環境変数が優先される。worktreeでは専用コマンドを利用する。

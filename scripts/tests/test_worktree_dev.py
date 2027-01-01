@@ -50,6 +50,18 @@ class ConfigurationTests(unittest.TestCase):
                 dev.settings(self.root, slot)
         a = dev.settings(self.root, 9999)
         self.assertEqual(a['CHRONOLIST_BACKEND_PORT'], '39999')
+        self.assertEqual(a['CHRONOLIST_KEYCLOAK_PORT'], '49999')
+        self.assertEqual(dev.settings(self.root, 0)['CHRONOLIST_KEYCLOAK_PORT'], '40000')
+
+    def test_legacy_generated_env_is_completed_without_rewriting(self):
+        expected = dev.settings(self.root, 12)
+        original = dev.MARKER + '\n' + ''.join(
+            f'{key}={value}\n' for key, value in expected.items()
+            if not key.startswith('CHRONOLIST_KEYCLOAK_'))
+        (self.root / '.env').write_text(original)
+        self.assertEqual(dev.load_settings(self.root), expected)
+        self.assertEqual(dev.initialize(self.root, 12), expected)
+        self.assertEqual((self.root / '.env').read_text(), original)
 
     def test_init_is_idempotent_and_preserves_explicit_slot(self):
         first = dev.initialize(self.root, 12)
@@ -125,6 +137,8 @@ class LifecycleTests(unittest.TestCase):
 
     def test_lifecycle_is_pinned_to_own_file_and_project(self):
         for action, tail in [('destroy', ['--profile', '*', 'down', '--remove-orphans', '--volumes']),
+                             ('keycloak-up', ['up', '-d', 'keycloak']),
+                             ('keycloak-stop', ['stop', 'keycloak']),
                              ('down', ['--profile', '*', 'down', '--remove-orphans']),
                              ('stop', ['stop', 'backend', 'frontend']),
                              ('restart', ['restart', 'backend', 'frontend']),
@@ -139,6 +153,7 @@ class LifecycleTests(unittest.TestCase):
                                        '-p', self.config['COMPOSE_PROJECT_NAME'], *tail])
                 self.assertTrue(run.call_args.kwargs['check'])
                 self.assertEqual(run.call_args.kwargs['cwd'], self.root)
+                self.assertEqual(run.call_args.kwargs['env'], dev.compose_environment(self.config))
 
     def test_invalid_config_fails_before_docker(self):
         (self.root / '.env').write_text('COMPOSE_PROJECT_NAME=victim\n')
@@ -208,13 +223,14 @@ class ComposeConfigurationTests(unittest.TestCase):
         shutil.copyfile(SCRIPT.parent.parent / 'compose.yaml', root / 'compose.yaml')
         return root
 
-    def render(self, root, config=None):
+    def render(self, root, config=None, identity=False):
         env = {k: v for k, v in os.environ.items()
                if not k.upper().startswith(('COMPOSE_', 'CHRONOLIST_'))}
         if config:
             env.update(config)
         result = subprocess.run(['docker', 'compose', '--project-directory', str(root),
-                                 '-f', str(root / 'compose.yaml'), 'config', '--format', 'json'],
+                                 '-f', str(root / 'compose.yaml'),
+                                 *(['--profile', 'identity'] if identity else []), 'config', '--format', 'json'],
                                 cwd=root, env=env, capture_output=True, text=True, check=True)
         return json.loads(result.stdout)
 
@@ -235,9 +251,15 @@ class ComposeConfigurationTests(unittest.TestCase):
             root = self.checkout(parent)
             config = dev.initialize(root, slot)
             # No explicit -p: exercises .env project selection as used by Dev Containers.
-            model = self.render(root)
+            model = self.render(root, identity=True)
             models.append(model)
             self.assertEqual(model['name'], config['COMPOSE_PROJECT_NAME'])
+            kc = model['services']['keycloak']
+            self.assertEqual(kc['ports'][0]['published'], str(40000 + slot))
+            self.assertEqual(kc['ports'][0]['host_ip'], '127.0.0.1')
+            self.assertEqual(kc['environment']['KC_HOSTNAME'], config['CHRONOLIST_KEYCLOAK_BASE_URL'])
+            self.assertEqual(kc['environment']['CHRONOLIST_KEYCLOAK_REDIRECT_URI'],
+                             config['CHRONOLIST_API_BASE_URL'] + '/login/oauth2/code/keycloak')
             fe, be = model['services']['frontend'], model['services']['backend']
             self.assertEqual(fe['ports'][0]['published'], str(20000 + 2 * slot))
             self.assertEqual(be['ports'][0]['published'], str(20001 + 2 * slot))
@@ -254,6 +276,50 @@ class ComposeConfigurationTests(unittest.TestCase):
             names = [{v['name'] for v in model[kind].values()} for model in models]
             self.assertFalse(names[0] & names[1], kind)
         self.assertEqual(len(models[0]['volumes']), 5)
+
+    def test_keycloak_custom_port_and_redirect(self):
+        root = self.checkout('custom')
+        model = self.render(root, {'CHRONOLIST_KEYCLOAK_PORT': '8280',
+                                  'CHRONOLIST_API_BASE_URL': 'http://api.localhost:8081'}, identity=True)
+        env = model['services']['keycloak']['environment']
+        self.assertEqual(env['KC_HOSTNAME'], 'http://localhost:8280')
+        self.assertEqual(env['CHRONOLIST_KEYCLOAK_REDIRECT_URI'], 'http://api.localhost:8081/login/oauth2/code/keycloak')
+        model = self.render(root, {'CHRONOLIST_KEYCLOAK_BASE_URL': 'http://identity.localhost:8280',
+                                  'CHRONOLIST_KEYCLOAK_REDIRECT_URI': 'https://example.test/callback'}, identity=True)
+        self.assertEqual(model['services']['keycloak']['environment']['CHRONOLIST_KEYCLOAK_REDIRECT_URI'], 'https://example.test/callback')
+
+    def test_documented_worktree_launch_rejects_hostile_shell(self):
+        root = self.checkout('hostile')
+        config = dev.initialize(root, 1)
+        actual_run = subprocess.run
+        models = []
+
+        def render_instead_of_start(command, **kwargs):
+            self.assertEqual(command[-3:], ['up', '-d', 'keycloak'])
+            result = actual_run(command[:-3] + ['--profile', 'identity', 'config', '--format', 'json'],
+                                **kwargs, capture_output=True, text=True)
+            models.append(json.loads(result.stdout))
+            return result
+
+        hostile = {'COMPOSE_PROJECT_NAME': 'victim', 'COMPOSE_FILE': 'missing.yaml',
+                   'COMPOSE_PROFILES': 'migration', 'CHRONOLIST_KEYCLOAK_PORT': '8180',
+                   'CHRONOLIST_KEYCLOAK_BASE_URL': 'http://wrong:8180',
+                   'CHRONOLIST_KEYCLOAK_REDIRECT_URI': 'http://wrong/callback'}
+        with patch.dict(os.environ, hostile), patch.object(dev.subprocess, 'run', side_effect=render_instead_of_start):
+            with contextlib.redirect_stdout(io.StringIO()):
+                dev.run_action(root, 'keycloak-up')
+            keycloak_spec = importlib.util.spec_from_file_location('keycloak_launch_test', SCRIPT.with_name('keycloak-dev.py'))
+            keycloak = importlib.util.module_from_spec(keycloak_spec)
+            keycloak_spec.loader.exec_module(keycloak)
+            direct = keycloak.environment(root)
+        self.assertEqual(models[0]['name'], config['COMPOSE_PROJECT_NAME'])
+        kc = models[0]['services']['keycloak']
+        self.assertEqual(kc['ports'][0]['published'], config['CHRONOLIST_KEYCLOAK_PORT'])
+        self.assertEqual(kc['environment']['KC_HOSTNAME'], config['CHRONOLIST_KEYCLOAK_BASE_URL'])
+        self.assertEqual(kc['environment']['CHRONOLIST_KEYCLOAK_REDIRECT_URI'], config['CHRONOLIST_KEYCLOAK_REDIRECT_URI'])
+        self.assertEqual(kc['ports'][0]['published'], direct['KC_HTTP_PORT'])
+        self.assertEqual(kc['environment']['KC_HOSTNAME'], direct['KC_HOSTNAME'])
+        self.assertEqual(kc['environment']['CHRONOLIST_KEYCLOAK_REDIRECT_URI'], direct['CHRONOLIST_KEYCLOAK_REDIRECT_URI'])
 
 
 if __name__ == '__main__':
