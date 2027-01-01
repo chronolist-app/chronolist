@@ -19,6 +19,8 @@ Frontendは `http://localhost:5173`、Backendは `http://localhost:8080`。
 
 ## 設定・テスト
 
+- [Keycloak](keycloak/README.md)：任意起動する認証基盤、共通Realmと開発用ユーザーの再現
+
 - [Backend](backend/README.md)：プロファイル、DB・認証設定、Dockerビルドと起動
 - [Frontend](frontend/README.md)：API URL、Nginx転送、ビルドと検証方法
 - [DB migration](backend/flyway/README.md)：Flywayの独立実行、SQL管理、TiDBの前提
