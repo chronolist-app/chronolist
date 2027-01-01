@@ -3,6 +3,7 @@
 !.vscode/launch.json
 .env
 __pycache__/
+/.local/keycloak/
 
 # Local Cloud Run configuration containing deployment-specific values.
 /service.yaml

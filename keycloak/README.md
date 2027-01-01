@@ -116,3 +116,38 @@ docker compose up -d --force-recreate keycloak
 - [公式Docker手順](https://www.keycloak.org/getting-started/getting-started-docker)
 - [インポート形式・環境変数展開](https://www.keycloak.org/server/importExport)
 - [DBを含む設定一覧](https://www.keycloak.org/server/all-config)
+
+## Java 25で直接起動する
+
+Python 3.10以上と、PATHから実行できるJava 25が必要。Dockerは不要。
+リポジトリのルートで次を実行する。シェル環境変数を `.env` より優先し、上の表と同じ既定値を使う。
+
+```sh
+python scripts/keycloak-dev.py start
+```
+
+初回は `compose.yaml` の固定タグに対応する公式ZIPと公式SHA-1を取得して整合性を検証する。
+PC共通キャッシュはWindowsで `%LOCALAPPDATA%/chronolist/keycloak/`、Unix系で
+`~/.cache/chronolist/keycloak/`。再起動でも公式チェックサムと保存ZIPを照合するが、
+正常なZIPを再取得したり、正常な展開先を再展開したりしない。破損ZIPは再取得し、
+検証に失敗した場合は起動しない。初回取得・再検証にはネットワーク接続が必要。
+
+展開先は各worktreeの `.local/keycloak/<version>/`。Git管理対象外であり、
+他のworktreeとDB・importファイルを共有しない。Realmとユーザーの2つのJSONは毎回
+`data/import/` にそのままコピーする。`start-dev --import-realm` と `KC_DB=dev-mem` を使う。
+停止は起動したターミナルでCtrl+C。変更・登録ユーザー・セッションは停止すると消え、
+再実行するとJSONの初期状態になる。URL・アカウントと確認項目は上のCompose手順と共通。
+
+Java直接起動で再起動を確認する場合は、上記のJSON変更と管理画面での変更の後、
+Ctrl+Cで停止して同じコマンドをもう一度実行する。版、Realm、Client、固定UUID、Issuer、
+ログイン・登録・ログアウトと再起動後の初期化を同じように確認する。
+
+同時実行はworktreeとキャッシュの排他ロックで拒否する。強制終了でロックが残った場合は、
+対応する起動処理とJavaプロセスが停止したことを確認してから `start.lock` または
+キャッシュの `<version>.lock` を削除する。キャッシュを削除する場合も全起動処理を停止する。
+配布物を再展開するには停止後に当該worktreeの `.local/keycloak/<version>/` を削除する。
+
+直接起動のJavaは `JAVA_HOME/bin/java` を優先し、未指定時はPATHから選ぶ。
+その実行ファイル自体がJava 25であることを確認してから、同じJavaをKeycloakへ渡す。
+PATHが25でも `JAVA_HOME` が別バージョンなら停止するため、事前に `JAVA_HOME` を修正する。
+再利用前には公式ZIPに含まれる全ファイルの存在を確認し、JARなどが欠けていれば再展開する。
