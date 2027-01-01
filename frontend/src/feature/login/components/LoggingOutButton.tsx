@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getApiNotice, notifyApiNotice } from "@/utils/apiNotice"
 import { useSnackbar } from "notistack";
-import { Button } from "@mui/material";
 
 /**
  * ログアウト処理を行うための関数及び処理中であるかどうかを示す値を返すフック
@@ -44,17 +43,17 @@ const LogoutButton = ({ appearance = "default" }: { appearance?: "default" | "dr
 
     const { isLoggingOut, logout } = useLogout();
 
-    if (appearance === "drawer") {
-        return <Button disabled={isLoggingOut} onClick={logout} variant="contained"
-            sx={{ bgcolor: "#7DD3FC", color: "#0F172A", borderRadius: 2, px: 4, minHeight: 44,
-                textTransform: "none", "&:hover": { bgcolor: "#38BDF8" } }}>ログアウト</Button>;
-    }
+    const inDrawer = appearance === "drawer";
 
     return (
-        <>
-            <CHButton variant="secondary" disabled={isLoggingOut} onClick={logout} label="ログアウト" />
-        </>
-    )
+        <CHButton
+            variant={inDrawer ? "accent" : "secondary"}
+            size={inDrawer ? "xl" : "md"}
+            disabled={isLoggingOut}
+            onClick={logout}
+            label="ログアウト"
+        />
+    );
 };
 
 export default LogoutButton;

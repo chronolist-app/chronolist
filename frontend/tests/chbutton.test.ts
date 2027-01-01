@@ -77,17 +77,19 @@ test("既定値はprimary/contained/mdのbuttonでラベルをエスケープす
     assert.doesNotMatch(html, /disabled=""/);
 });
 
-test("全9組が状態色とフォーカス・disabledスタイルを持つ", () => {
+test("全12組が状態色とフォーカス・disabledスタイルを持つ", () => {
     for (const [variant, base, hover, active, light, pressed] of [
         ["primary", "#1976D2", "#1565C0", "#0D47A1", "#E3F2FD", "#BBDEFB"],
         ["secondary", "#475569", "#334155", "#1E293B", "#F1F5F9", "#E2E8F0"],
         ["danger", "#D32F2F", "#C62828", "#B71C1C", "#FFEBEE", "#FFCDD2"],
+        ["accent", "#7DD3FC", "#38BDF8", "#0EA5E9", "#0C4A6E", "#082F49"],
     ] as const) {
         for (const appearance of ["contained", "outlined", "text"] as const) {
             for (const disabled of [false, true]) {
                 const html = render({ label: "実行", variant, appearance, disabled });
                 const { root, rules, declarations } = inspectStyles(html);
-                assert.equal(declarations().color, appearance === "contained" ? "#FFFFFF" : base);
+                const containedColor = variant === "accent" ? "#0F172A" : "#FFFFFF";
+                assert.equal(declarations().color, appearance === "contained" ? containedColor : base);
                 assert.equal(declarations()["background-color"], appearance === "contained" ? base : "transparent");
                 assert.equal(declarations().border, appearance === "outlined" ? `1px solid ${base}` : "1px solid transparent");
                 assert.equal(declarations(":hover")["background-color"], appearance === "contained" ? hover : light);

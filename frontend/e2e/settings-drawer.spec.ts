@@ -76,6 +76,9 @@ for (const width of [1280, 390]) {
         await open();
         await expect(panel.getByText(account.loginId, { exact: true })).toBeVisible();
         await expect(panel).toHaveCSS('width', width === 1280 ? '360px' : '312px');
+        const logout = panel.getByRole('button', { name: 'ログアウト', exact: true });
+        await expect(logout).toHaveCSS('background-color', 'rgb(125, 211, 252)');
+        await expect(logout).toHaveCSS('color', 'rgb(15, 23, 42)');
         await expect.poll(async () => (await panel.boundingBox())?.x).toBe(width - (width === 1280 ? 360 : 312));
         await panel.getByRole('button', { name: '閉じる' }).click();
         await expect(panel).toBeHidden();
@@ -87,7 +90,7 @@ for (const width of [1280, 390]) {
         await expect(panel).toBeHidden();
         await open();
         const loggedOut = page.waitForResponse(r => r.url() === `${environment.apiBaseURL}/api/logout` && r.request().method() === 'POST');
-        await panel.getByRole('button', { name: 'ログアウト', exact: true }).click();
+        await logout.click();
         expect((await loggedOut).ok()).toBeTruthy();
         await expect(page).toHaveURL(`${environment.baseURL}/`);
     });
