@@ -135,6 +135,8 @@ def environment(root: Path) -> dict[str, str]:
             managed = True
     if not managed:
         settings.update(os.environ)
+    # Composeの ${変数:-既定値} と同様、優先順位を解決した後に空文字を未設定として扱う。
+    settings = {key: value for key, value in settings.items() if value}
     port = settings.get('CHRONOLIST_KEYCLOAK_PORT', '8180')
     if not port.isdecimal() or not 1 <= int(port) <= 65535:
         raise ValueError('CHRONOLIST_KEYCLOAK_PORT は1〜65535が必要です。')

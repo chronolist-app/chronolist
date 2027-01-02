@@ -98,6 +98,11 @@ class KeycloakTests(unittest.TestCase):
             self.assertEqual(env['KC_HTTP_PORT'], '8380')
             self.assertEqual(env['KC_HOSTNAME'], 'http://test:8280')
             self.assertEqual(env['KC_DB'], 'dev-mem')
+            dev.os.environ['CHRONOLIST_KEYCLOAK_PORT'] = ''
+            self.assertEqual(dev.environment(self.root)['KC_HTTP_PORT'], '8180')
+            dev.os.environ['CHRONOLIST_KEYCLOAK_PORT'] = '65536'
+            with self.assertRaises(ValueError):
+                dev.environment(self.root)
 
     def test_port_and_api_defaults_match_compose(self):
         with patch.dict(dev.os.environ, {'CHRONOLIST_KEYCLOAK_PORT': '8280',
@@ -105,6 +110,16 @@ class KeycloakTests(unittest.TestCase):
             env = dev.environment(self.root)
         self.assertEqual(env['KC_HOSTNAME'], 'http://localhost:8280')
         self.assertEqual(env['CHRONOLIST_KEYCLOAK_REDIRECT_URI'], 'http://api.localhost:8081/login/oauth2/code/keycloak')
+
+    def test_empty_settings_match_unset_defaults(self):
+        with patch.dict(dev.os.environ, {}, clear=True):
+            defaults = dev.environment(self.root)
+            (self.root / '.env').write_text(
+                'CHRONOLIST_KEYCLOAK_PORT=\nCHRONOLIST_KEYCLOAK_BASE_URL=\n'
+                'CHRONOLIST_API_BASE_URL=\nCHRONOLIST_KEYCLOAK_REDIRECT_URI=\n'
+                'CHRONOLIST_KEYCLOAK_ADMIN_USERNAME=\nCHRONOLIST_KEYCLOAK_ADMIN_PASSWORD=\n'
+                'CHRONOLIST_KEYCLOAK_CLIENT_SECRET=\n')
+            self.assertEqual(dev.environment(self.root), defaults)
 
     def test_managed_settings_match_compose_and_reject_edits(self):
         spec = importlib.util.spec_from_file_location('worktree_dev_test', Path(dev.__file__).with_name('worktree-dev.py'))
