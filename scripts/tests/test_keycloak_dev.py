@@ -120,10 +120,17 @@ class KeycloakTests(unittest.TestCase):
             self.assertEqual(env['KC_HTTP_PORT'], expected['CHRONOLIST_KEYCLOAK_PORT'])
             self.assertEqual(env['KC_HOSTNAME'], expected['CHRONOLIST_KEYCLOAK_BASE_URL'])
             self.assertEqual(env['CHRONOLIST_KEYCLOAK_REDIRECT_URI'], expected['CHRONOLIST_KEYCLOAK_REDIRECT_URI'])
-        with (self.root / '.env').open('a') as handle:
-            handle.write('CHRONOLIST_KEYCLOAK_PORT=8180\n')
-        with self.assertRaises(ValueError):
-            dev.environment(self.root)
+        path = self.root / '.env'
+        original = path.read_text()
+        for case, edited in {
+            '追加設定': original + 'CHRONOLIST_KEYCLOAK_PORT=8180\n',
+            '先頭に空行': '\n' + original,
+            'マーカー削除': original.partition('\n')[2],
+            'マーカー移動とslot削除': '# comment\n' + original.replace('CHRONOLIST_SLOT=2\n', ''),
+        }.items():
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                path.write_text(edited)
+                dev.environment(self.root)
 
     def test_failed_download_never_extracts(self):
         with patch.object(dev.urllib.request, 'urlopen', side_effect=lambda *a, **k: io.BytesIO(b'0' * 40)), patch.object(dev, 'download', side_effect=lambda url, path: path.write_bytes(b'broken')):
