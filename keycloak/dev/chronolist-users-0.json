@@ -1,0 +1,19 @@
+{
+  "realm": "chronolist",
+  "users": [
+    {
+      "id": "23100000-0000-4000-8000-000000000001",
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@example.test",
+      "emailVerified": true,
+      "firstName": "Sample",
+      "lastName": "Chronolist",
+      "requiredActions": [],
+      "realmRoles": ["default-roles-chronolist"],
+      "credentials": [
+        {"type": "password", "value": "dev-sample-password", "temporary": false}
+      ]
+    }
+  ]
+}

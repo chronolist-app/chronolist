@@ -1,4 +1,21 @@
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    profiles: ["identity"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: dev-mem
+      KC_HOSTNAME: ${CHRONOLIST_KEYCLOAK_BASE_URL:-http://localhost:${CHRONOLIST_KEYCLOAK_PORT:-8180}}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${CHRONOLIST_KEYCLOAK_ADMIN_USERNAME:-dev-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${CHRONOLIST_KEYCLOAK_ADMIN_PASSWORD:-dev-admin-password}
+      CHRONOLIST_KEYCLOAK_REDIRECT_URI: ${CHRONOLIST_KEYCLOAK_REDIRECT_URI:-${CHRONOLIST_API_BASE_URL:-http://localhost:8080}/login/oauth2/code/keycloak}
+      CHRONOLIST_KEYCLOAK_CLIENT_SECRET: ${CHRONOLIST_KEYCLOAK_CLIENT_SECRET:-dev-client-secret}
+    ports:
+      - "127.0.0.1:${CHRONOLIST_KEYCLOAK_PORT:-8180}:8080"
+    volumes:
+      - ./keycloak/realm/chronolist-realm.json:/opt/keycloak/data/import/chronolist-realm.json:ro
+      - ./keycloak/dev/chronolist-users-0.json:/opt/keycloak/data/import/chronolist-users-0.json:ro
+
   backend:
     build:
       context: ./backend

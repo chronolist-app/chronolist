@@ -1,0 +1,24 @@
+{
+  "realm": "chronolist",
+  "displayName": "Chronolist",
+  "enabled": true,
+  "registrationAllowed": true,
+  "verifyEmail": false,
+  "loginTheme": "keycloak",
+  "clients": [
+    {
+      "clientId": "chronolist-web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${CHRONOLIST_KEYCLOAK_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${CHRONOLIST_KEYCLOAK_REDIRECT_URI}"],
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "email"]
+    }
+  ]
+}
